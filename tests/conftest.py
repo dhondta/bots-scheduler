@@ -10,9 +10,10 @@ os.environ['NDSCHEDULER_SETTINGS_MODULE'] = "ndscheduler.default_settings"
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMP = tempfile.mkdtemp(prefix="bots-scheduler-")
+DATABASE = os.path.join(TEMP, "test.db")
 
 config = configparser.ConfigParser()
-config.read_dict({'sqlite': {'file_path': os.path.join(TEMP, "test.db")}})
+config.read_dict({'sqlite': {'file_path': DATABASE}})
 os.mkdir(os.path.join(TEMP, "data"))
 
 from core.config import configure

@@ -22,8 +22,13 @@ class ServerTestCase(AsyncHTTPTestCase):
         self.server.start_scheduler()
         return self.server.application
 
+    @property
+    def sched(self):
+        """ APScheduler's instance. """
+        return self.server.scheduler_manager.sched
+
     def tearDown(self):
-        for job in self.server.scheduler_manager.sched.get_jobs():
+        for job in self.sched.get_jobs():
             job.remove()
         self.server.stop_scheduler()
         super().tearDown()
