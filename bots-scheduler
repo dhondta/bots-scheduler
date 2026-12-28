@@ -5,7 +5,7 @@ from tinyscript import *
 
 
 __author__    = "Alexandre D'Hondt"
-__version__   = "1.4.0"
+__version__   = "2.0.0"
 __copyright__ = "A. D'Hondt"
 __license__   = "agpl-3.0"
 __source__    = "https://github.com/dhondta/bots-scheduler"
@@ -22,7 +22,8 @@ BANNER_FONT   = "smkeyboard"
 BANNER_STYLE  = {'fgcolor': "lolcat"}
 DEFAULT_USERS = ["administrator:change-this"]
 LOG_FORMAT    = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-STATIC_PATH   = "static"
+SOURCE_PATH   = "src"
+STATIC_PATH   = "src/static"
 VENV_NAME     = ".venv"
 VENV_REQS     = "requirements-server.txt"
 DB_DRIVERS    = {'mysql': "pymysql", 'postgresql': "psycopg2-binary"}
@@ -141,6 +142,7 @@ if __name__ == "__main__":
             logger.critical("Could not install the requirements in the virtual environment")
             sys.exit(1)
         with VirtualEnv(VENV_NAME):
+            sys.path.insert(0, os.path.abspath(SOURCE_PATH))
             from core import base
             from core.server import run_server
             from core.settings import configure

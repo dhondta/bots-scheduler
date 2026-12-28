@@ -10,7 +10,7 @@ HTTP_PORT          = 8889
 MAX_WORKERS        = 8       # threads for the blocking operations of the requests
 JOB_CLASS_PACKAGES = ["jobs"]
 DATA_BASE_DIR      = os.path.abspath("data")
-STATIC_DIR_PATH    = os.path.abspath("static")
+STATIC_DIR_PATH    = os.path.abspath("src/static")
 
 # database settings
 DATABASE_URL          = "sqlite:///datastore.db"

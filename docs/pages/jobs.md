@@ -14,7 +14,7 @@ Jobs taking a file as an argument use the data files managed in the *Files* sect
 
 !!! danger "Not enabled by default"
     
-    Due to the obvious dangerousness of letting a user trigger OS commands, the following jobs are **disabled by default**. These can be enabled by editing `jobs/shell.py` and setting the `info` key `enabled` to `True`.
+    Due to the obvious dangerousness of letting a user trigger OS commands, the following jobs are **disabled by default**. These can be enabled by editing `src/jobs/shell.py` and setting the `info` key `enabled` to `True`.
 
 
 This module contains two jobs:

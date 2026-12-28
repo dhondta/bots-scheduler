@@ -36,7 +36,7 @@ Option | Description | Default
 --- | --- | ---
 `--debug` | run the server in debug mode ; the proxy then only listens on `127.0.0.1` | 
 `-c`, `--no-venv-cache` | do not use the cache of Pip while setting up the virtual environment | 
-`-j`, `--jobs` | folder with jobs to be imported, in addition to `jobs` | `jobs`
+`-j`, `--jobs` | folder with jobs to be imported, in addition to `src/jobs` | `jobs`
 `-d`, `--data-dir` | folder with the data files to be used | `data`
 `-l`, `--local` | run the server locally, **without the authentication proxy** ; it then only listens on `127.0.0.1`, on *port+1* | 
 `-p`, `--port` | listening port of the proxy ; the scheduler listens on *port+1*, on `127.0.0.1` | `8888`

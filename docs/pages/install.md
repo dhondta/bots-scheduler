@@ -39,6 +39,7 @@ Get the new version with `git pull`, then run the launcher as usual: it updates 
 
 !!! warning "From version 1.3 or older"
     
+    - The code is now in the `src` folder. If you changed a file, e.g. `jobs/shell.py` for enabling the shell commands, `git pull` may refuse to overwrite it: save your change with `git stash` before pulling, then restore it with `git stash pop`. Your own modules in the `jobs` folder can stay there, they are still loaded.
     - The jobs stored in the database are updated when the server starts, as they referred to NdScheduler. The original ones are first copied to the table `scheduler_jobs_backup`. Before going back to an older version, restore them in the table `scheduler_jobs`: **the older version would delete the updated jobs**.
     - Custom jobs that import `ndscheduler` must use `from botscheduler import *` instead (see [*How to make a job*](howto.md)).
 
