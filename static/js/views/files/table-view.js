@@ -38,6 +38,11 @@ define(['utils', 'config', 'add-file-view', 'backbone', 'bootstrap', 'datatables
       this.listenTo(this.collection, 'error', this.requestError);
       this.table = $('#files-table').dataTable({'order': [[2, 'desc'], [1, 'asc']],
             "columnDefs": [{ "orderable": false, "className": "table-result-column", "width": "20px", "targets": 0 }]});
+      // delegated event, as only the rows of the current page are in the DOM
+      $('#files-table').on('click', '[data-action=delete-file]', function(e) {
+        e.preventDefault();
+        filesCollection.deleteFile(decodeURIComponent($(e.currentTarget).attr('data-content')));
+      });
     },
     requestError: function(model, response, options) {
       this.spinner.stop();
@@ -66,16 +71,8 @@ define(['utils', 'config', 'add-file-view', 'backbone', 'bootstrap', 'datatables
         ]);
       });
       if (data.length) {
-        var view = this;
         this.table.fnClearTable();
         this.table.fnAddData(data);
-        var buttons = $('[data-action=delete-file]');
-        _.each(buttons, function(btn) {
-          $(btn).on('click', _.bind(function(e) {
-            e.preventDefault();
-            filesCollection.deleteFile(decodeURI($(btn).data('content')));
-          }, this));
-        });
       }
       utils.stopSpinner(this.spinner);
     }

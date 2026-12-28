@@ -17,20 +17,20 @@ define(['backbone', 'vendor/moment-timezone-with-data'], function(backbone, mome
   'use strict';
   return Backbone.Model.extend({
     getFilenameHTMLString: function() {
-      return this.get('filename');
+      return _.escape(this.get('filename'));
     },
     getCreatedAtString: function() {
       return moment(this.get('created_time')).local().format('MM/DD/YYYY HH:mm:ss Z');
     },
     getDescription: function() {
-      return this.get('description');
+      return _.escape(this.get('description'));
     },
     getEntriesCount: function() {
       return this.get('entries');
     },
     getDeleteIcon: function() {
-      return '<span><a href="#" data-content="'+this.get('filename')+
-             '" data-action="delete-file"><i class="fa fa-trash-can fa-lg failed-color"></i></a></span>';
+      return '<span><a href="#" data-content="'+_.escape(encodeURIComponent(this.get('filename')))+
+             '" data-action="delete-file"><i class="fa fa-trash fa-lg failed-color"></i></a></span>';
     }
   });
 });

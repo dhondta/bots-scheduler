@@ -1,14 +1,15 @@
-#!/usr/bin/python3
+#!/usr/bin/env python3
+from subprocess import CalledProcessError, run as execute
 from tinyscript import *
 
 
 __author__    = "Alexandre D'Hondt"
-__version__   = "1.2.3"
+__version__   = "1.3.0"
 __copyright__ = "A. D'Hondt"
 __license__   = "agpl-3.0"
 __reference__ = "https://github.com/Nextdoor/ndscheduler"
 __source__    = "https://github.com/dhondta/bots-scheduler"
-__requires__  = {'tinyscript': "1.28.6"}
+__requires__  = {'tinyscript': "2.0.0"}
 __docformat__ = "md"
 __doc__ = """
 This tool is a launcher for the Nextdoor Scheduler with a set of jobs based on robots made with PyBots
@@ -23,12 +24,32 @@ DEFAULT_USERS = ["administrator:change-this"]
 LOG_FORMAT    = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 STATIC_PATH   = "static"
 VENV_NAME     = ".venv"
-VENV_REQS     = ["passlib", "mitmproxy", "pybots>=2.0.12", "ndscheduler==0.3.0"]
+VENV_REQS     = "requirements-server.txt"
+# installed without its dependencies, pinned to versions of 2015 ; VENV_REQS is used instead (see core.compat)
+NDSCHEDULER   = "ndscheduler==0.3.0"
+DB_DRIVERS    = {'mysql': "pymysql", 'postgresql': "psycopg2-binary"}
 
 
-def at_exit():
-    if "static_path" in globals() and isinstance(static_path, ts.MirrorPath):
-        static_path.unmirror()
+def setup_venv(dbms, no_cache=False, verbose=False):
+    """ Create the virtual environment and install the requirements, only if they changed since the last time. """
+    with open(VENV_REQS) as f:
+        requirements = f.read()
+    driver = [DB_DRIVERS[dbms]] if dbms in DB_DRIVERS else []
+    state = "\n".join([sys.version, NDSCHEDULER, requirements] + driver)
+    stamp = os.path.join(VENV_NAME, ".requirements")
+    if os.path.isfile(stamp):
+        with open(stamp) as f:
+            if f.read() == state:
+                return
+    virtualenv.cli_run([VENV_NAME])  # if it already exists, its packages are kept
+    # do not let packages from outside of the virtual environment interfere with Pip
+    env = {k: v for k, v in os.environ.items() if k not in ["PYTHONHOME", "PYTHONPATH"]}
+    pip = [os.path.join(VENV_NAME, "bin", "python"), "-m", "pip", "install", "--upgrade"]
+    pip += ([] if verbose else ["-q"]) + (["--no-cache-dir"] if no_cache else [])
+    for args in [["-r", VENV_REQS] + driver, ["--no-deps", NDSCHEDULER]]:
+        execute(pip + args, env=env, check=True)
+    with open(stamp, 'w') as f:
+        f.write(state)
 
 
 if __name__ == "__main__":
@@ -38,11 +59,13 @@ if __name__ == "__main__":
     # 1. base settings
     base = run.add_argument_group("base options")
     base.add_argument("--debug", action="store_true", help="run the server in debug mode")
-    base.add_argument("-c", "--no-venv-cache", action="store_true", help="force no_cache=False while setting up the "
-                                                                         "virtual environment")
+    base.add_argument("-c", "--no-venv-cache", action="store_true", help="do not use the cache of Pip while setting up "
+                                                                         "the virtual environment")
     base.add_argument("-j", "--jobs", action="append", default=["jobs"], help="folder with jobs to be imported")
     base.add_argument("-d", "--data-dir", default="data", help="folder with the data files to be used")
-    base.add_argument("-l", "--local", action="store_true", help="force running the server locally")
+    base.add_argument("-l", "--local", action="store_true", help="run the server locally, without the "
+                                                                 "authentication proxy",
+                      note="the server then only listens on 127.0.0.1, on port+1")
     base.add_argument("-p", "--port", type=ts.port_number, default=8888, help="server's port number",
                       note="this will be the listening port of the proxy, this of the scheduler will be port+1")
     # 2. notification settings
@@ -54,17 +77,18 @@ if __name__ == "__main__":
     db = run.add_argument_group("database options")
     db.add_argument("--db-config", default="conf/db.ini", type=ts.ini_config, help="database INI configuration file")
     db.add_argument("--db-profile", default="sqlite", help="DB profile to be selected from the configuration file")
-    db.add_argument("--executions-table", default="scheduler_executions", help="executions table name")
+    db.add_argument("--executions-table", default="scheduler_execution", help="executions table name")
     db.add_argument("--jobs-table", default="scheduler_jobs", help="jobs table name")
     db.add_argument("--files-table", default="scheduler_files", help="data files table name")
-    db.add_argument("--logs-table", default="scheduler_jobauditlogs", help="logs table name")
+    db.add_argument("--logs-table", default="scheduler_jobauditlog", help="logs table name")
     # 4. APScheduler settings
     aps = run.add_argument_group("APScheduler options")
-    aps.add_argument("--job-coalesce", dest="job_coal", action="store_false",
-                     help="Coalesce missed executions of a job")
+    aps.add_argument("--no-job-coalesce", dest="job_coal", action="store_false",
+                     help="Do not coalesce missed executions of a job")
     aps.add_argument("--job-max-instances", dest="job_max", type=ts.pos_int, default=3,
                      help="Maximum number of concurrently executing instances of a job")
-    aps.add_argument("--job-misfire", dest="job_misfire", default=3600, help="Job misfire grace time in seconds")
+    aps.add_argument("--job-misfire", dest="job_misfire", type=ts.pos_int, default=3600,
+                     help="Job misfire grace time in seconds")
     aps.add_argument("--threadpool-size", dest="tp_size", type=ts.pos_int, default=2, help="Threadpool size")
     aps.add_argument("--timezone", default="UTC", help="server's timezone")
     # 5. Tornado settings
@@ -75,7 +99,7 @@ if __name__ == "__main__":
     proxy.add_argument("--certificate", type=ts.file_exists, help="TLS private certificate file",
                        note="if None, the default certificate of mitmproxy is used")
     proxy.add_argument("--htpasswd", type=ts.file_exists, help="authentication file",
-                       note="if None, .htpasswd is automatically created with the DEFAULT_USERS")
+                       note="if None, .htpasswd is used ; it is created with the DEFAULT_USERS if it does not exist")
     # maintenance commands' arguments
     clean_cmd = sparsers.add_parser("clean", help="clean server artifacts")
     clean = clean_cmd.add_argument_group("clean options")
@@ -87,6 +111,10 @@ if __name__ == "__main__":
     reset.add_argument("-d", "--data-dir", default="data", help="folder with the data files to be used")
     reset.add_argument("--db-config", default="conf/db.ini", type=ts.ini_config, help="DB INI configuration file")
     reset.add_argument("--db-profile", default="sqlite", help="DB profile to be selected from the configuration file")
+    # prepare the configuration files from the templates, if they do not exist yet (they are validated with the arguments)
+    for conf in ["conf/db.ini", "conf/smtp.ini"]:
+        if not os.path.exists(conf) and os.path.exists(conf + ".template"):
+            shutil.copy(conf + ".template", conf)
     # initialization and logging configuration
     initialize(add_version=True, ext_logging=True, noargs_action="help")
     logging.renameLogger("main", "bots_scheduler")
@@ -96,50 +124,47 @@ if __name__ == "__main__":
     # complete args namespace with additional settings from the constants above
     args.default_users = DEFAULT_USERS
     args.static_path   = STATIC_PATH
-    c = configparser.ConfigParser()
-    c.read(args.db_config)
-    p = args.db_profile
-    if p in ["mysql", "postgresql", "sqlite"]:
-        args.dbms = p
-    else:
-        try:
-            args.dbms = c.get(p, "dbms")
-        except configparser.Error:
-            logger.critical("Bad DB profile ; should have 'dbms' defined")
+    c, p = args.db_config, args.db_profile
+    if not c.has_section(p):
+        logger.critical("DB profile '%s' does not exist" % p)
+        sys.exit(1)
+    args.dbms = c.get(p, "dbms", fallback=p)
+    if args.dbms not in ["mysql", "postgresql", "sqlite"]:
+        logger.critical("Bad DB profile ; should have 'dbms' defined (mysql|postgresql|sqlite)")
+        sys.exit(1)
     # handle the selected command
     if args.command == "run":
         logger.info("Setting up the virtual environment...")
+        try:
+            setup_venv(args.dbms, args.no_venv_cache, args.verbose)
+        except CalledProcessError:
+            logger.critical("Could not install the requirements in the virtual environment")
+            sys.exit(1)
         os.environ['NDSCHEDULER_SETTINGS_MODULE'] = "ndscheduler.default_settings"
-        with VirtualEnv(".venv", VENV_REQS, no_cache=args.no_venv_cache, verbose=args.verbose) as venv:
-            from core import base, run_proxy, run_server
-            from ndscheduler import settings
+        with VirtualEnv(VENV_NAME):
+            from core.config import configure
+            configure(args)  # this must be done before the next imports
+            from core import base
+            from core.server import run_server
             base._load_mail_config(args.smtp_config, *(args.smtp_profile or []))
             sys.modules['botscheduler'] = base
-            logger.info("Starting the authentication proxy...")
             if not args.local:
-                p = run_proxy(args)
+                from core.proxy import run_proxy
+                logger.info("Starting the authentication proxy...")
+                run_proxy(args)
             logger.info("Starting the scheduling server...")
-            static_path = ts.MirrorPath(args.static_path, settings.STATIC_DIR_PATH)
-            run_server(args)
-            if not args.local:
-                p.join(5)
+            run_server()
     elif args.command in ["clean", "reset"]:
         # remove the SQLite datastore DB if relevant
         if args.dbms == "sqlite":
-            f = c.get(args.db_profile, "file_path")
+            f = c.get(p, "file_path", raw=True)
             if os.path.isfile(f):
                 os.remove(f)
         # clear the data directory
-        shutil.rmtree(args.data_dir)
+        if os.path.isdir(args.data_dir):
+            shutil.rmtree(args.data_dir)
         os.mkdir(args.data_dir)
-        if args.command == "reset":
-            # remove the virtual environment
-            if os.path.isdir(VENV_NAME):
-                shutil.rmtree(VENV_NAME)
-            # prepare configuration files from templates, if any
-            for conf in os.listdir("conf"):
-                conf = os.path.join("conf", conf)
-                if conf.endswith(".template"):
-                    os.rename(conf, conf[:-9])
+        # remove the virtual environment
+        if args.command == "reset" and os.path.isdir(VENV_NAME):
+            shutil.rmtree(VENV_NAME)
         logger.info("DONE")
-

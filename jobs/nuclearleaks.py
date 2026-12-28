@@ -14,15 +14,15 @@ class NuclearLeaksJob(JobBase):
     @report
     def run(self, emails_domains_path, **kwargs):
         with NuclearLeaksBot() as bot:
-            self._data = bot.breaches_from_file(emails_domains_path)
+            self._data = breaches_per_domain(bot, emails_domains_path)
         report = [Section("Breaches found on NuclearLeaks")]
         for domain, breaches in self._data.items():
-            report.append(Subsection(Code(domain, size=20)))
+            report.append(Subsection(Code(escape(domain), size=20)))
             for breach in breaches:
-                report.append(Title(breach.pop('database'), "h4"))
+                report.append(Title(escape(breach['database']), "h4"))
                 d = OrderedDict()
                 for k in ['entries', 'hashing_algorithm', 'category', 'dump_date', 'acknowledged']:
-                    d[k.replace("_", " ").title()] = breach.pop(k)
+                    d[k.replace("_", " ").title()] = breach.get(k)
                 report.append(Data(d, size=12))
         return report
 

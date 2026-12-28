@@ -56,7 +56,7 @@ define(['utils', 'fileModel', 'config', 'backbone'], function(utils, FileModel, 
     },
     deleteFile: function(file) {
       $.ajax({
-        url: config.files_url + '/' + file,
+        url: config.files_url + '/' + encodeURIComponent(file),
         type: 'DELETE',
         success: function() {
           utils.alertSuccess('Success! Data file is deleted.');

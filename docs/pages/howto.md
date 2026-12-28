@@ -1,14 +1,16 @@
+# How to make a job
+
 !!! note "This page is for developers"
     
     This page explains how to create new jobs for integration into the project. It is aimed to show to a developer some steps to successfully make a new job.
     
-    If you want sysadmin-oriented information, please consult [the related page](server.html). For user-oriented information, please consult [the other related page](jobs.html).
+    If you want sysadmin-oriented information, please consult [the related page](server.md). For user-oriented information, please consult [the other related page](jobs.md).
 
 -----
 
 ## Overview
 
-The plugin architecture of this project relies on the jobs folder(s), configurable through the `--jobs` option of the *basic options* (see [the *Server tuning* section](server.html)). These jobs folders are Python packages to be imported by the main application.
+The plugin architecture of this project relies on the jobs folder(s), configurable through the `--jobs` option of the *basic options* (see [the *Server tuning* section](server.md)). These jobs folders are Python packages to be imported by the main application.
 
 ```sh
 $ ./bots-scheduler run [...] --jobs my-jobs-folder --jobs my-other-jobs-folder
@@ -97,18 +99,22 @@ Section("Pwned passwords found on HaveIBeenPwned?")
 List(*list_of_pwned_passwords)
 ```
 
+!!! warning "Escape untrusted data"
+    
+    Except `Data`, report objects include their content in the HTML as is. Use `escape` (provided by `botscheduler`) on anything coming from a remote service or a user, e.g. `Code(escape(output))`.
+
 !!! note "Report object nesting"
     
     Report objects can be nested, e.g. `Table([[img, Data(d)]])`.
 
-Another interesting example is this of `ghostproject.GhostProjectJob`:
+Another interesting example is this of `shodan.ShodanHostsCheckJob`:
 
 ```
-Section("Email addresses with known passwords found on GhostProject")
-Data(result)
+Section("Hosts found on Shodan")
+Data(hosts)
 ```
 
-The robot getting the pwned passwords per email address formats it as a dictionary, suitable for use with the `Data` report object, hence the simplicity in its definition as here before.
+The robot getting the hosts formats them as a dictionary, suitable for use with the `Data` report object, hence the simplicity in its definition as here before.
 
 ## Robot classes
 
@@ -120,11 +126,13 @@ The way robots from [PyBots](https://github.com/dhondta/python-pybots) can be us
 @report
 def run(self, emails_domains_path, **kwargs):
     with NuclearLeaksBot() as bot:
-        results = bot.breaches_from_file(emails_domains_path)
+        self._data = breaches_per_domain(bot, emails_domains_path)
     [...]
 ```
 
-The whole work is done by the `NuclearLeaksBot` that exposes a very simple interface for getting its result.
+The whole work is done by the `NuclearLeaksBot` that exposes a very simple interface for getting its result. Setting `self._data` triggers the [email notifications](server.md#notifications) when it is not empty.
+
+`botscheduler` also provides `read_entries(path)`, which returns the entries of a data file without its description, comments and empty lines.
 
 Another example is `shodan.ShodanHostsCheckJob` that calls `ShodanBot`, itself relying on `ShodanAPI` that implements the full API as of [this documentation](https://developer.shodan.io/api).
 

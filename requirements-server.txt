@@ -1,0 +1,14 @@
+# dependencies of the server, installed by bots-scheduler in its virtual environment
+# NB: ndscheduler is installed separately, without its dependencies (see bots-scheduler)
+APScheduler>=3.11.0,<4
+bcrypt>=4.0.0; python_version >= "3.12"
+# before Python 3.12, the latest supported mitmproxy uses passlib, which does not work with bcrypt 5
+bcrypt>=4.0.0,<5; python_version < "3.12"
+coloredlogs>=15.0  # needed by pybots, which does not declare it
+mitmproxy>=11.0.0
+pybots>=2.1.5
+python-dateutil>=2.8.2
+pytz
+six  # needed by pybots, which does not declare it
+SQLAlchemy>=1.4.54,<2
+tornado>=6.4.2

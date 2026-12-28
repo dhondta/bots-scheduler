@@ -1,16 +1,20 @@
+# Available jobs
+
 !!! note "This page is for users"
     
     This page presents the available jobs and their parameters. It is aimed to show to a user of the WUI how to use these jobs.
     
-    If you want sysadmin-oriented information, please consult [the related page](server.html). For developer-oriented information, please consult [the other related page](howto.html).
+    If you want sysadmin-oriented information, please consult [the related page](server.md). For developer-oriented information, please consult [the other related page](howto.md).
 
 -----
+
+Jobs taking a file as an argument use the data files managed in the *Files* section of the WUI. Such a file has one entry per line. Empty lines and lines starting with `#` are ignored ; if the first line starts with `#`, it is displayed as the description of the file.
 
 ## Shell
 
 !!! danger "Not enabled by default"
     
-    Due to the obvious dangerousness of letting a user trigger OS commands, the following jobs are **disabled by default**. These can be enabled by editing the jobs and setting the `info` key `enabled` to `True`.
+    Due to the obvious dangerousness of letting a user trigger OS commands, the following jobs are **disabled by default**. These can be enabled by editing `jobs/shell.py` and setting the `info` key `enabled` to `True`.
 
 
 This module contains two jobs:
@@ -27,23 +31,17 @@ This module contains two jobs:
 
 ## Censys
 
-This module contains one job:
+This module contains two jobs:
 
 - *Censys - Hosts and open ports check*: It checks a list of IP addresses and networks (in CIDR notation) for publicly accessible ports.
 
 <p align="center"><img src="img/job_censys-hosts-ports-check.png" alt="Censys - Hosts and open ports check"></p>
 
+- *Censys - Hosts enumeration from available certificates*: It checks a list of domain names for hostnames contained in public certificates.
+
 !!! warning "API ID and secret required"
     
-    This job requires that you subscribe on [Censys](https://censys.io/) and that you ask for an API identifier and secret.
-
-## GhostProject
-
-This module contains one job:
-
-- *GhostProject - Emails check for known passwords*: It checks a list of email addresses for publicly associated passwords.
-
-<p align="center"><img src="img/job_ghostproject-emails-check.png" alt="GhostProject - Emails check for known passwords"></p>
+    These jobs require that you subscribe on [Censys](https://censys.io/) and that you ask for an API identifier and secret.
 
 ## Have I Been Pwned?
 

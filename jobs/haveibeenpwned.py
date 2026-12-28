@@ -1,5 +1,7 @@
 """A job to run a search on emails or domains using HaveIBeenPwned?."""
+import re
 from botscheduler import *
+from html import unescape
 from pybots import HaveIBeenPwnedBot, PwnedPasswordsBot
 
 
@@ -14,27 +16,22 @@ class HaveIBeenPwnedJob(JobBase):
     @report
     def run(self, emails_domains_path, **kwargs):
         with HaveIBeenPwnedBot() as bot:
-            self._data = bot.breaches_from_file(emails_domains_path)
+            self._data = breaches_per_domain(bot, emails_domains_path)
         report = [Section("Breaches found on HaveIBeenPwned?")]
         for domain, breaches in self._data.items():
-            report.append(Subsection(Code(domain, size=20)))
+            report.append(Subsection(Code(escape(domain), size=20)))
             for breach in breaches:
-                report.append(Title(breach.pop('Title'), "h4"))
+                report.append(Title(escape(breach['Title']), "h4"))
                 d = OrderedDict()
-                d['Description'] = breach.pop('Description')
-                d['Breach date'] = breach.pop('BreachDate')
-                d['Date added to HIBP'] = breach.pop('AddedDate').split("T")[0]
-                d['Compromised accounts'] = breach.pop('PwnCount')
-                d['Compromised data'] = ", ".join(breach.pop('DataClasses'))
-                for k in ['Domain', 'ModifiedDate']:
-                    breach.pop(k)
-                flags = []
-                for k in list(breach.keys()):
-                    if k.startswith("Is"):
-                        if breach.pop(k):
-                            flags.append(k[2:].lower())
+                # the description contains HTML links ; only keep their text
+                d['Description'] = unescape(re.sub(r"<[^>]+>", "", breach['Description']))
+                d['Breach date'] = breach['BreachDate']
+                d['Date added to HIBP'] = breach['AddedDate'].split("T")[0]
+                d['Compromised accounts'] = breach['PwnCount']
+                d['Compromised data'] = ", ".join(breach['DataClasses'])
+                flags = [k[2:].lower() for k, v in breach.items() if k.startswith("Is") and v]
                 d['Flags'] = ", ".join(flags).capitalize()
-                img = Image(breach.pop('LogoPath'), width="80%")
+                img = Image(escape(breach['LogoPath']), width="80%")
                 report.append(Table([[Data(d, size=12)]], row_headers=[img], column_headers=None))
         return report
 
@@ -50,6 +47,6 @@ class PwnedPasswordsJob(JobBase):
     @report
     def run(self, passwords_path, **kwargs):
         with PwnedPasswordsBot() as bot:
-            self._data = bot.check_from_file(passwords_path)
-        return [Section("Pwned passwords found on HaveIBeenPwned?"), List(*self._data)]
+            self._data = bot.check_from_list(*read_entries(passwords_path))
+        return [Section("Pwned passwords found on HaveIBeenPwned?"), List(*map(escape, self._data))]
 

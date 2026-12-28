@@ -2,7 +2,8 @@ require.config({
   paths: {
     'spin': 'vendor/spin',
     'noty': 'vendor/jquery.noty',
-    'jquery': 'vendor/jquery'
+    'jquery': 'vendor/jquery',
+    'underscore': 'vendor/underscore'
   },
 
   shim: {
@@ -12,7 +13,7 @@ require.config({
   }
 });
 
-define(['spin', 'noty'], function(Spinner) {
+define(['spin', 'noty', 'underscore'], function(Spinner) {
   'use strict';
 
   /**
@@ -101,6 +102,58 @@ define(['spin', 'noty'], function(Spinner) {
   };
 
   /**
+   * Get the values of the arguments of a job from its form.
+   *
+   * @param {jQuery} $inputs Input elements made with the template job-class-args.html.
+   * @return {Array} values of the arguments
+   * @throws {Error} with the message to be displayed if an argument is not valid
+   */
+  var getFormArgs = function($inputs) {
+    var values = _.map($inputs.toArray(), function(input) {
+      var type = input.getAttribute('argtype');
+      if (type === 'bool') {
+        return input.checked;
+      }
+      if (type === 'range') {
+        return parseFloat(input.value);
+      }
+      if (!$.trim(input.value)) {
+        var descr = input.getAttribute('placeholder');
+        throw new Error('Please fill in a ' + descr[0].toLowerCase() + descr.slice(1));
+      }
+      if (type === 'list') {
+        var list;
+        try {
+          list = getTaskArgs(input.value);
+        } catch (e) {}
+        if (!_.isArray(list)) {
+          throw new Error('Invalid Arguments. Should be valid JSON string, e.g. [1, 2, "test"].');
+        }
+        return list;
+      }
+      return input.value;
+    });
+    // the items of a single list are the arguments themselves
+    return $inputs.length === 1 && $inputs[0].getAttribute('argtype') === 'list' ? values[0] : values;
+  };
+
+  /**
+   * Convert the result of an execution to DOM nodes.
+   *
+   * @param {String} result HTML report, as a JSON string if the job succeeded or as is if it failed.
+   * @return {Array} DOM nodes
+   */
+  var parseResult = function(result) {
+    try {
+      result = JSON.parse(result);
+    } catch (e) {}
+    if (!_.isString(result)) {
+      result = _.escape(JSON.stringify(result));
+    }
+    return $.parseHTML(result.replace(/\t/g, '&nbsp;&nbsp;&nbsp;&nbsp;'));
+  };
+
+  /**
    * Get query parameter.
    *
    * @param {String} name query parameter name.
@@ -126,6 +179,8 @@ define(['spin', 'noty'], function(Spinner) {
     alertError: alertError,
 
     getTaskArgs: getTaskArgs,
+    getFormArgs: getFormArgs,
+    parseResult: parseResult,
     getParameterByName: getParameterByName
   };
 });

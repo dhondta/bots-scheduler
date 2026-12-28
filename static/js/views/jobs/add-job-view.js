@@ -93,38 +93,13 @@ define(['utils', 'config', 'text!add-job-modal', 'text!job-class-notes', 'text!j
           utils.alertError('You cannot use "$". Please remove it.');
           return;
         }
-        var taskArgs = [];
-        if (args.length == 1 && args[0].attributes.argtype.value == "list") {
-          try {
-            taskArgs = utils.getTaskArgs(args[0].value);
-          } catch (err) {
-            utils.alertError('Invalid Arguments. Should be valid JSON string, e.g. [1, 2, "test"].');
-            return;
-          }
-        } else {
-          var error = false;
-          _.forEach(args, function(arg) {
-            if (arg.attributes.argtype.value == "list") {
-              try {
-                arg.value = utils.getTaskArgs(arg.value);
-              } catch (err) {
-                utils.alertError('Invalid Arguments. Should be valid JSON string, e.g. [1, 2, "test"].');
-                return;
-              }
-            } else if (arg.attributes.argtype.value == "bool") {
-              arg.value = arg.is(":checked");
-            } else if (arg.attributes.argtype.value == "range") {
-              arg.value = parseInt(arg.value, 10);
-            }
-            if (!$.trim(arg.value)) {
-              var descr = arg.attributes.placeholder.value;
-              utils.alertError('Please fill in a '+descr[0].toLowerCase()+descr.slice(1));
-              error = true;
-            }
-            taskArgs.push(arg.value);
-          });
+        var taskArgs;
+        try {
+          taskArgs = utils.getFormArgs(args);
+        } catch (err) {
+          utils.alertError(err.message);
+          return;
         }
-        if (error) return;
         this.collection.addJob({
           job_class_string: jobTask,
           name: jobName,

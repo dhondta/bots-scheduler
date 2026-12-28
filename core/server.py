@@ -1,9 +1,26 @@
+import os
+import signal
 import tornado.web
-from ndscheduler import settings
+from ndscheduler import default_settings, settings
 from ndscheduler.server import handlers, server
-from tinyscript import configparser
 
+from . import patches
 from .files import FilesHandler
+
+
+class StaticFileHandler(tornado.web.StaticFileHandler):
+    """ Serve the static files of this project and, for these that it does not redefine, the ones of NdScheduler. """
+    fallback = os.path.abspath(default_settings.STATIC_DIR_PATH)
+
+    @classmethod
+    def get_absolute_path(cls, root, path):
+        abspath = super().get_absolute_path(root, path)
+        return abspath if os.path.exists(abspath) else super().get_absolute_path(cls.fallback, path)
+
+    def validate_absolute_path(self, root, absolute_path):
+        if absolute_path.startswith(os.path.join(self.fallback, "")):
+            root = self.fallback
+        return super().validate_absolute_path(root, absolute_path)
 
 
 class BotsSchedulerServer(server.SchedulerServer):
@@ -17,6 +34,7 @@ class BotsSchedulerServer(server.SchedulerServer):
         self.tornado_settings = {
             'debug': settings.DEBUG,
             'static_path': settings.STATIC_DIR_PATH,
+            'static_handler_class': StaticFileHandler,
             'template_path': settings.TEMPLATE_DIR_PATH,
             'scheduler_manager': self.scheduler_manager,
         }
@@ -36,38 +54,8 @@ class BotsSchedulerServer(server.SchedulerServer):
         self.application = tornado.web.Application(URLS, **self.tornado_settings)
 
 
-def run_server(namespace):
-    """ This function configures and starts a scheduling server.
-    
-    :param namespace: options' namespace
-    """
-    ns = namespace
-    # configure and run the server
-    # 1. base settings
-    settings.DEBUG = ns.debug
-    settings.HTTP_ADDRESS = "127.0.0.1"
-    settings.HTTP_PORT = ns.port + 1
-    settings.JOB_CLASS_PACKAGES = ns.jobs
-    settings.DATA_BASE_DIR = ns.data_dir
-    settings.TIMEZONE = ns.timezone
-    # NB: SCHEDULER_CLASS is not handled
-    # 2. database settings
-    settings.DATABASE_CLASS = "ndscheduler.core.datastore.providers.%s.Datastore%s" % (ns.dbms, ns.dbms.capitalize())
-    settings.DATABASE_CONFIG_DICT = dict(ns.db_config[ns.db_profile])
-    settings.JOBS_TABLENAME       = ns.jobs_table
-    settings.EXECUTIONS_TABLENAME = ns.executions_table
-    settings.FILES_TABLENAME      = ns.files_table
-    settings.AUDIT_LOGS_TABLENAME = ns.logs_table
-    # 3. other settings
-    settings.THREAD_POOL_SIZE      = ns.tp_size
-    settings.JOB_MAX_INSTANCES     = ns.job_max
-    settings.JOB_COALESCE          = ns.job_coal
-    settings.JOB_MISFIRE_GRACE_SEC = ns.job_misfire
-    settings.TORNADO_MAX_WORKERS   = ns.tworkers
-    # 4. layout settings
-    # settings.APP_INDEX_PAGE left as default (index.html)
-    settings.STATIC_DIR_PATH = settings.TEMPLATE_DIR_PATH = ns.static_path
-    # 5. now start the server with the tuned settings
-    from .tables import tables
+def run_server():
+    """ This function starts a scheduling server. The settings must have been set with core.config.configure. """
+    # NdScheduler only handles SIGINT ; also stop properly when terminated (e.g. by a service manager)
+    signal.signal(signal.SIGTERM, BotsSchedulerServer.signal_handler)
     BotsSchedulerServer.run()
-

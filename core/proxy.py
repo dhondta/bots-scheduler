@@ -1,35 +1,60 @@
+import bcrypt
 import logging
-from mitmproxy import addons
-from mitmproxy.master import Master
+import os
 from mitmproxy.tools import cmdline
+from mitmproxy.tools.dump import DumpMaster
 from mitmproxy.tools.main import run
 from multiprocessing import Process
-from six import b
 
 
-class AuthMaster(Master):
+HTPASSWD = ".htpasswd"
+
+logger = logging.getLogger("mitmproxy.reverse.proxy")
+
+
+class AuthMaster(DumpMaster):
     """ Install the default addons and additional security features."""
     def __init__(self, opts):
-        super().__init__(opts)
-        self.addons.add(*addons.default_addons())  # this installs ProxyAuth
-        self.addons.add(BlockHttp())
-        self.addons.add(SecureHeaders())
+        super().__init__(opts, with_dumper=False)  # this installs ProxyAuth
+        # this shall come before ProxyAuth, otherwise credentials would be asked over HTTP
+        self.addons.chain.insert(0, self.addons.register(BlockHttp()))
+        self.addons.add(ForwardUser(), SecureHeaders())
 
 
 class BlockHttp:
     """ Ensure that HTTP cannot be used. """
-    def request(self, flow):
+    def requestheaders(self, flow):
         if not flow.client_conn.tls_established:
-            flow.reply.kill()
+            flow.kill()
+
+
+class ForwardUser:
+    """ Give the authenticated username to the server, for its audit logs. """
+    def requestheaders(self, flow):
+        flow.request.headers.pop("X-Forwarded-User", None)
+        if "proxyauth" in flow.metadata:
+            flow.request.headers["X-Forwarded-User"] = flow.metadata['proxyauth'][0]
 
 
 class SecureHeaders:
     """ Add HTTP secure headers to each response. """
     def response(self, flow):
-        flow.response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload"
+        flow.response.headers['Strict-Transport-Security'] = "max-age=31536000; includeSubDomains; preload"
         flow.response.headers['X-Content-Type-Options'] = "nosniff"
         flow.response.headers['X-Frame-Options'] = "DENY"
-        flow.response.headers['X-XSS-Protection'] = "X-XSS-Protection: 1; mode=block"
+        flow.response.headers['X-XSS-Protection'] = "1; mode=block"
+
+
+def create_htpasswd(path, users):
+    """ This function creates an authentication file, only readable by its owner.
+
+    :param path:  path to the authentication file
+    :param users: list of credentials, in format "username:password"
+    """
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as f:
+        for user in users:
+            username, password = user.encode().split(b":", 1)
+            f.write(username + b":" + bcrypt.hashpw(password, bcrypt.gensalt()) + b"\n")
 
 
 def run_proxy(namespace):
@@ -38,29 +63,22 @@ def run_proxy(namespace):
     :param namespace: options' namespace
     """
     ns = namespace
-    # configure and run the reverse proxy
-    mitmlogger = logging.getLogger("mitmproxy.reverse.proxy")
     # 1. set the IP according to the chosen mode
-    host = ["0.0.0.0", "127.0.0.1"][ns.local or ns.debug]
-    # 2. if no htpasswd file provided, create one with the namespace._default_users
+    host = ["0.0.0.0", "127.0.0.1"][ns.debug]
+    # 2. if no htpasswd file is provided, use the default one, created with the default users if it does not exist yet
     if not ns.htpasswd:
-        mitmlogger.debug("Generating the htpasswd file...")
-        import bcrypt
-        ns.htpasswd = ".htpasswd"
-        with open(ns.htpasswd, 'wb') as f:
-            for user in namespace.default_users:
-                username, password = user.split(":")
-                salt = bcrypt.gensalt()
-                f.write(b("%s:%s") % (b(username), bcrypt.hashpw(b(password), salt)))
+        ns.htpasswd = HTPASSWD
+        if not os.path.exists(HTPASSWD):
+            create_htpasswd(HTPASSWD, ns.default_users)
+            logger.warning("%s created with the default credentials ; please change them !" % HTPASSWD)
     # 3. setup the arguments for the proxy run function
-    args = "--listen-host %s -p %d --proxyauth @%s --mode reverse:http://localhost:%d/" % \
-           (host, ns.port, ns.htpasswd, ns.port + 1)
+    args = ["--listen-host", host, "-p", str(ns.port), "--proxyauth", "@%s" % ns.htpasswd,
+            "--mode", "reverse:http://127.0.0.1:%d/" % (ns.port + 1)]
     if ns.certificate:
-        args += " --certs %s" % ns.certificate
-    # 4. now start the server as a separate process
-    mitmlogger.info("Running proxy at {}:{} ...".format(host, ns.port))
-    p = Process(target=run, args=(AuthMaster, cmdline.mitmproxy, args.split()))
+        args += ["--certs", str(ns.certificate)]
+    # 4. now start the proxy as a separate process, terminated with the main one
+    logger.info("Running proxy at {}:{} ...".format(host, ns.port))
+    p = Process(target=run, args=(AuthMaster, cmdline.mitmdump, args), daemon=True)
     p.start()
-    mitmlogger.info("*** You can access scheduler web ui at https://{}:{} ***".format(host, ns.port))
+    logger.info("*** You can access scheduler web ui at https://{}:{} ***".format(host, ns.port))
     return p
-

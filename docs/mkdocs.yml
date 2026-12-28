@@ -1,15 +1,18 @@
 site_author: dhondta
-site_name: "Bots Scheduler"
+site_name: Bots Scheduler
+site_description: Schedule OSINT tasks the Cron way with a Web interface
+site_url: https://bots-scheduler.readthedocs.io
 repo_url: https://github.com/dhondta/bots-scheduler
-copyright: Copyright &copy; 2019-2023 Alexandre D'Hondt
+edit_uri: edit/master/docs/pages/
+copyright: Copyright &copy; 2019 Alexandre D'Hondt
 docs_dir: pages
 nav:
-  - Introduction: index.md
-  - 'Server tuning': server.md
-  - 'Available jobs': jobs.md
-  - 'How to make a job': howto.md
-extra_css:
-  - css/extra.css
+  - Home: index.md
+  - Installation: install.md
+  - Server tuning: server.md
+  - Available jobs: jobs.md
+  - How to make a job: howto.md
+  - Contributing: contributing.md
 extra:
   generator: false
   social:
@@ -27,23 +30,30 @@ extra:
       name: Alex on Twitter
 theme:
   name: material
+  logo: img/logo.png
+  favicon: img/icon.png
   palette:
     - scheme: default
       toggle:
-        icon: material/brightness-7 
+        icon: material/brightness-7
         name: Switch to dark mode
     - scheme: slate
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
-  logo: img/logo.png
-  favicon: img/icon.png
+  features:
+    - content.code.copy
+    - navigation.top
+    - toc.follow
 use_directory_urls: false
 markdown_extensions:
   - admonition
-  - codehilite:
-      linenums: true
+  - attr_list
+  - def_list
   - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
   - pymdownx.superfences
+  - tables
   - toc:
       permalink: true

@@ -1,0 +1,5 @@
+# this project is an application, not a package ; this file only holds the configuration of the tools
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

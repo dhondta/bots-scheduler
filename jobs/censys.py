@@ -16,7 +16,7 @@ class CensysHostsCheckJob(JobBase):
     @report
     def run(self, api_id, api_secret, ips_path, **kwargs):
         with CensysBot(api_id, api_secret) as bot:
-            self._data = bot.hosts_from_file(ips_path)
+            self._data = bot.hosts_from_ips(*read_entries(ips_path))
         hosts = OrderedDict()
         for host, data in sorted(self._data.items(), key=lambda x: ip2int(x[0])):
             hosts[host] = data
@@ -36,7 +36,7 @@ class CensysHostsEnumeration(JobBase):
     @report
     def run(self, api_id, api_secret, domains_path, **kwargs):
         with CensysBot(api_id, api_secret) as bot:
-            self._data = bot.hosts_from_domains_file(domains_path)
+            self._data = bot.hosts_from_certificates(*read_entries(domains_path))
         hosts = OrderedDict()
         for host, data in sorted(self._data.items(), key=lambda x: x[0]):
             hosts[host] = data

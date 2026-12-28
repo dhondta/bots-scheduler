@@ -1,0 +1,32 @@
+# This workflow audits the project dependencies for known vulnerabilities
+
+name: security
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+  schedule:
+    - cron: "0 6 * * 1"  # weekly, catches new advisories between pushes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pip-audit:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+    - name: Install pip-audit
+      run: python -m pip install --upgrade pip pip-audit
+    - name: Audit dependencies
+      # not a package ; resolves the requirements in an isolated environment, so only these are audited
+      # CVE-2026-137940 (Pillow <= 13.0.0, no fix yet): crash in ImageMath, which is not used here ; to be removed from
+      #  the command once a fixed version of Pillow is released
+      run: pip-audit -r requirements.txt -r requirements-server.txt --ignore-vuln CVE-2026-137940

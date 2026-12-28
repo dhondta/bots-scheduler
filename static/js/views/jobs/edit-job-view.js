@@ -72,7 +72,7 @@ define(['utils', 'config', 'text!edit-job-modal', 'text!job-class-notes', 'text!
         $('#edit-input-job-id').val(jobId);
         // get the job object matching the given class and populate notes and arguments
         var job = data.find(obj => { return obj.id === $button.data('job-task') });
-        $('#edit-input-job-task-class').val(job.text);
+        $('#edit-input-job-task-class').val(job.text).attr('data-job-task', job.id);
         $('#edit-job-class-notes').html(_.template(JobClassNotesHtml)({
           job: job.job
         }));
@@ -109,7 +109,7 @@ define(['utils', 'config', 'text!edit-job-modal', 'text!job-class-notes', 'text!
         e.preventDefault();
         var jobId = $('#edit-input-job-id').val();
         var jobName = $('#edit-input-job-name').val();
-        var jobTask = $('#edit-input-job-task-class').val();
+        var jobTask = $('#edit-input-job-task-class').attr('data-job-task');
         var month = $('#edit-input-job-month').val();
         var dayOfWeek = $('#edit-input-job-day-of-week').val();
         var day = $('#edit-input-job-day').val();
@@ -132,30 +132,12 @@ define(['utils', 'config', 'text!edit-job-modal', 'text!job-class-notes', 'text!
           utils.alertError('You cannot use "$". Please remove it.');
           return;
         }
-        var taskArgs = [];
-        if (args.length == 1 && args[0].attributes.argtype.value == "list") {
-          try {
-            taskArgs = utils.getTaskArgs(args[0].value);
-          } catch (err) {
-            utils.alertError('Invalid Arguments. Should be valid JSON string, e.g. [1, 2, "test"].');
-            return;
-          }
-        } else {
-          _.forEach(args, function(arg) {
-            if (arg.attributes.argtype.value == "list") {
-              try {
-                arg.value = utils.getTaskArgs(arg.value);
-              } catch (err) {
-                utils.alertError('Invalid Arguments. Should be valid JSON string, e.g. [1, 2, "test"].');
-                return;
-              }
-            } else if (arg.attributes.argtype.value == "bool") {
-              arg.value = arg.is(":checked");
-            } else if (arg.attributes.argtype.value == "range") {
-              arg.value = parseInt(arg.value, 10);
-            }
-            taskArgs.push(arg.value);
-          });
+        var taskArgs;
+        try {
+          taskArgs = utils.getFormArgs(args);
+        } catch (err) {
+          utils.alertError(err.message);
+          return;
         }
         // TODO (wenbin): more checking for cron string
         this.collection.modifyJob(jobId, {

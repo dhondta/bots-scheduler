@@ -1,8 +1,10 @@
+# Server tuning
+
 !!! note "This page is for system administrators"
     
     This page presents some options of the launcher script for tuning the parameters of the application components.
     
-    If you want user-oriented information, please consult [the related page](jobs.html). For developer-oriented information, please consult [the other related page](howto.html).
+    If you want user-oriented information, please consult [the related page](jobs.md). For developer-oriented information, please consult [the other related page](howto.md).
 
 !!! warning "Performance and tuning"
     
@@ -22,26 +24,7 @@ The application is architectured as follows:
 - Backend DB: SQLite, MySQL or PostgreSQL
 - Reverse proxy: [mitmproxy](https://mitmproxy.org/)
 
-Application's options are organized per component. You can see it by invoking `--help`:
-
-```sh
-$ ./bots-scheduler run --help
-[...]
-usage: ./bots-scheduler run [-h] [--help] [--debug] [-j JOBS] [-d DATA_DIR]
-                            [-l] [-p PORT] [--smtp-config SMTP_CONFIG]
-                            [--smtp-profile [SMTP_PROFILE [SMTP_PROFILE ...]]]
-                            [--db-config DB_CONFIG] [--db-profile DB_PROFILE]
-                            [--executions-table EXECUTIONS_TABLE]
-                            [--jobs-table JOBS_TABLE]
-                            [--files-table FILES_TABLE]
-                            [--logs-table LOGS_TABLE] [--job-coalesce]
-                            [--job-max-instances JOB_MAX]
-                            [--job-misfire JOB_MISFIRE]
-                            [--threadpool-size TP_SIZE] [--timezone TIMEZONE]
-                            [--max-workers TWORKERS]
-                            [--certificate CERTIFICATE] [--htpasswd HTPASSWD]
-
-```
+Application's options are organized per component, as presented hereafter. You can see them by invoking `./bots-scheduler run --help`.
 
 -----
 
@@ -49,32 +32,23 @@ usage: ./bots-scheduler run [-h] [--help] [--debug] [-j JOBS] [-d DATA_DIR]
 
 The server can be run locally or not and its basic parameters, host IP address and port, are tunable. You can also tune the location where it searches for job classes. Note that this last parameter is a list, meaning that `--jobs` can be used multiple times to include multiple paths.
 
-```sh
-[...]
-base options:
-  --debug               run the server in debug mode (default: False)
-  -j JOBS, --jobs JOBS  folder with jobs to be imported (default: ['jobs'])
-  -d DATA_DIR, --data-dir DATA_DIR
-                        folder with the data files to be used (default: data)
-  -l, --local           force running the server locally (default: False)
-  -p PORT, --port PORT  server's port number (default: 8888)
-                         NB: this will be the listening port of the proxy, this of the scheduler will be port+1
-[...]
-```
+Option | Description | Default
+--- | --- | ---
+`--debug` | run the server in debug mode ; the proxy then only listens on `127.0.0.1` | 
+`-c`, `--no-venv-cache` | do not use the cache of Pip while setting up the virtual environment | 
+`-j`, `--jobs` | folder with jobs to be imported, in addition to `jobs` | `jobs`
+`-d`, `--data-dir` | folder with the data files to be used | `data`
+`-l`, `--local` | run the server locally, **without the authentication proxy** ; it then only listens on `127.0.0.1`, on *port+1* | 
+`-p`, `--port` | listening port of the proxy ; the scheduler listens on *port+1*, on `127.0.0.1` | `8888`
 
 ## Notifications
 
 The scheduler can be tuned to send email notifications when tasks give an output. You can tune this by specifying an SMTP configuration in the INI format and one or more SMTP profiles, as defined in the SMTP configuration. These profiles are the section titles of the INI configuration.
 
-```sh
-[...]
-notification options:
-  --smtp-config SMTP_CONFIG
-                        SMTP INI configuration file (default: conf/smtp.ini)
-  --smtp-profile [SMTP_PROFILE [SMTP_PROFILE ...]]
-                        SMTP profile to be selected from the configuration file (default: None)
-[...]
-```
+Option | Description | Default
+--- | --- | ---
+`--smtp-config` | SMTP INI configuration file | `conf/smtp.ini`
+`--smtp-profile` | one or more SMTP profiles to be selected from the configuration file | 
 
 !!! note "SMTP INI configuration fields"
     
@@ -101,64 +75,64 @@ notification options:
 
 Thanks to [NdScheduler](https://github.com/Nextdoor/ndscheduler), 3 different classical backends can be selected: SQLite, MySQL and PostgreSQL. The table names can all be tuned for a better flexibility into a production DBMS.
 
-```sh
-[...]
-database options:
-  --dbms {sqlite,postgresql,mysql}
-                        database management system (default: sqlite)
-  --db-config DB_CONFIG
-                        database INI configuration file (default: db.conf)
-  --executions-table EXECUTIONS_TABLE
-                        executions table name (default: scheduler_execution)
-  --jobs-table JOBS_TABLE
-                        jobs table name (default: scheduler_jobs)
-  --logs-table LOGS_TABLE
-                        logs table name (default: scheduler_jobauditlog)
-[...]
-```
+Option | Description | Default
+--- | --- | ---
+`--db-config` | database INI configuration file | `conf/db.ini`
+`--db-profile` | profile to be selected from the configuration file | `sqlite`
+`--executions-table` | executions table name | `scheduler_execution`
+`--jobs-table` | jobs table name | `scheduler_jobs`
+`--files-table` | data files table name | `scheduler_files`
+`--logs-table` | logs table name | `scheduler_jobauditlog`
+
+!!! note "Database INI configuration fields"
+    
+    A profile is a section of the INI configuration. Its name is the DBMS (`sqlite`, `mysql` or `postgresql`), otherwise the DBMS must be set with the field `dbms`.
+    
+        [sqlite]
+        file_path = datastore.db
+        
+        [production]
+        dbms     = postgresql
+        user     = changeme
+        password = changeme
+        hostname = localhost
+        port     = 5432
+        database = scheduler
+        sslmode  = disable
+    
+    The driver of MySQL or PostgreSQL is installed in the virtual environment when such a profile is selected.
 
 ## Scheduler
 
 The scheduler has multiple parameters that can be tuned as the timezone or coalescing missed job executions. It can limit concurrent executing instances of a same job and applies a grace time for job misfire for preventing the scheduler from being overwhelmed.
 
-```sh
-[...]
-APScheduler options:
-  --job-coalesce        Coalesce missed executions of a job (default: True)
-  --job-max-instances JOB_MAX
-                        Maximum number of concurrently executing instances of a job (default: 3)
-  --job-misfire JOB_MISFIRE
-                        Job misfire grace time in seconds (default: 3600)
-  --threadpool-size TP_SIZE
-                        Threadpool size (default: 2)
-  --timezone TIMEZONE   server's timezone (default: UTC)
-[...]
-```
+Option | Description | Default
+--- | --- | ---
+`--no-job-coalesce` | do not coalesce missed executions of a job | 
+`--job-max-instances` | maximum number of concurrently executing instances of a job | `3`
+`--job-misfire` | job misfire grace time in seconds | `3600`
+`--threadpool-size` | threadpool size | `2`
+`--timezone` | server's timezone | `UTC`
 
 ## Web server
 
 The Web server has only one option for tuning its number of workers.
 
-```sh
-[...]
-Tornado options:
-  --max-workers TWORKERS
-                        Maximum number of workers (default: 8)
-[...]
-```
+Option | Description | Default
+--- | --- | ---
+`--max-workers` | maximum number of workers | `8`
 
 ## Reverse proxy
 
 The reverse authentication proxy is started as a separate process just before starting the scheduling server and stops right after this last one. It can be tuned with a certificate (then avoiding annoying warning messages or blocking due to an unregistered certificate) and a `.htpasswd` credentials file (beware to configure it with relevant permissions).
 
-```sh
-[...]
-Mitmproxy options:
-  --certificate CERTIFICATE
-                        TLS private certificate file (default: None)
-                         NB: if None, the default certificate of mitmproxy is used
-  --htpasswd HTPASSWD   authentication file (default: None)
-                         NB: if None, .htpasswd is automatically created with the DEFAULT_USERS
-[...]
-```
+Option | Description | Default
+--- | --- | ---
+`--certificate` | TLS private certificate file | certificate of mitmproxy
+`--htpasswd` | authentication file, with passwords hashed with bcrypt | `.htpasswd`
 
+If `.htpasswd` does not exist, it is created with the default credentials (`administrator:change-this`). See [*Installation*](install.md#credentials) for changing them.
+
+!!! note "Public IP addresses"
+    
+    By default, mitmproxy refuses the connections coming from public IP addresses. This can be changed by setting `block_global: false` in `~/.mitmproxy/config.yaml`.

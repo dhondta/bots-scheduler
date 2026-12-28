@@ -57,6 +57,25 @@ define(['utils',
           { "orderable": false, "className": "table-result-column", "width": "20px", "targets": 5 }
         ]
       });
+
+      // Delegated event, as only the rows of the current page are in the DOM
+      $('#executions-table').on('click', '[data-action=show-result]', _.bind(function(e) {
+        e.preventDefault();
+        var id = $(e.currentTarget).attr('data-id');
+        this.showResult(_.find(this.collection.executions, function(execution) {
+          return execution.get('execution_id') === id;
+        }));
+      }, this));
+    },
+
+    /**
+     * Show the report of an execution.
+     *
+     * @param {object} execution
+     */
+    showResult: function(execution) {
+      $('#result-box').html(utils.parseResult(execution.get('result')));
+      $('#execution-result-modal').modal();
     },
 
     /**
@@ -93,7 +112,9 @@ define(['utils',
           execution.getScheduledAtString(),
           execution.getFinishedAtString(),
           execution.getDescription(),
-          execution.getResult()
+          // The model puts the report in an attribute without escaping "&", so that the browser would decode the
+          // escaped HTML characters of the report ; refer to the execution instead
+          execution.getResult().replace(/data-content="[^"]*"/, 'data-id="' + execution.get('execution_id') + '"')
         ]);
       });
 
@@ -101,23 +122,10 @@ define(['utils',
         this.table.fnClearTable();
         this.table.fnAddData(data);
 
-        var buttons = $('[data-action=show-result]');
-        _.each(buttons, function(btn) {
-          $(btn).on('click', _.bind(function(e) {
-            e.preventDefault();
-            var result = decodeURI($(btn).data('content'))
-                         .replace(/^["]|["]$/g, '').replace(/\\n/g, '')
-                         .replace(/\\t/g, '&nbsp;&nbsp;&nbsp;&nbsp;');
-            $('#result-box').html($.parseHTML(result));
-            $('#execution-result-modal').modal();
-          }, this));
-
-          // If there's a query parameter result, we'll display the result.
-          if (!_.isUndefined(utils.getParameterByName('result'))) {
-            $('#result-box').html(executions[0].get('result'));
-            $('#execution-result-modal').modal();
-          }
-        });
+        // If there's a query parameter result, we'll display the result.
+        if (!_.isUndefined(utils.getParameterByName('result'))) {
+          this.showResult(executions[0]);
+        }
       }
 
       utils.stopSpinner(this.spinner);

@@ -3,7 +3,12 @@
     var i = 0; %>
     <% _.forEach(job.arguments, function(argument) {
         value = undefined;
-        if (i < data.length) { value = data[i]; } %>
+        if (i < data.length) { value = data[i]; }
+        if (argument.type == "list") {
+            // the items of a single list are the arguments themselves
+            if (job.arguments.length == 1) { value = data.length > 0 ? data : undefined; }
+            if (value !== undefined) { value = JSON.stringify(value); }
+        } %>
         <% if (argument.type == "string") { %>
             <input type="text" class="form-control" placeholder="<%- argument.description %>" value="<%- value %>" argtype="string">
         <% } else if (argument.type == "list") { %>
@@ -11,17 +16,17 @@
         <% } else if (argument.type == "bool") { %>
             <span class="form-control">
                 <label for="" class="col-sm-4"><%- argument.description %>:</label>
-                <div class="col-sm-8"><input type="checkbox" value="<%- value %>"
+                <div class="col-sm-8"><input type="checkbox"<%- value === true ? " checked" : "" %>
                      argtype="bool" placeholder="<%- argument.description %>"></div>
             </span>
         <% } else if (argument.type == "range") {
             if (argument.min === undefined) {argument.min = 0} 
             if (argument.max === undefined) {argument.max = 10} 
             if (argument.step === undefined) {argument.step = 1}
-            if (value == "" || value === undefined) {value = argument.min} %>
+            if (value === "" || value === undefined) {value = argument.min} %>
             <span class="form-control">
                 <label for="" class="col-sm-4"><%- argument.description %>:</label>
-                <div id="job-arg<%- i %>-counter" class="col-sm-2"><%- argument.min %></div>
+                <div id="job-arg<%- i %>-counter" class="col-sm-2"><%- value %></div>
                 <div class="col-sm-6">
                     <input id="job-arg<%- i %>" class="slider" type="range" value="<%- value %>"
                            argtype="range" placeholder="<%- argument.description %>"

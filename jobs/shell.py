@@ -1,5 +1,4 @@
 """A job to run executable programs."""
-import codecs
 from botscheduler import *
 from subprocess import check_output, PIPE
 
@@ -11,13 +10,13 @@ class ShellCommand(JobBase):
                              "Use at your own risk !",
         'arguments':         [{'type': 'list', 'description': 'Tokenized OS command'}],
         'example_arguments': '["/usr/local/my_program", "--file", "/tmp/abc"]',
-        'enabled':           True,
+        'enabled':           False,
     }
-    
+
     @report
     def run(self, *args, **kwargs):
         out = check_output(args, stderr=PIPE)
-        return Section(" ".join(args)), Code(codecs.decode(out, "utf-8"))
+        return Section(escape(" ".join(args))), Code(escape(out.decode("utf-8", "replace")))
 
 
 class RawShellCommand(JobBase):
@@ -28,9 +27,9 @@ class RawShellCommand(JobBase):
         'example_arguments': "/usr/local/my_program --file /tmp/abc",
         'enabled':           False,
     }
-    
+
     @report
     def run(self, *args, **kwargs):
         out = check_output(args[0], stderr=PIPE, shell=True)
-        return Section(args[0]), Code(codecs.decode(out, "utf-8"))
+        return Section(escape(args[0])), Code(escape(out.decode("utf-8", "replace")))
 

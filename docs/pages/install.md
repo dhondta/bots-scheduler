@@ -1,0 +1,39 @@
+# Installation
+
+Bots Scheduler runs on Linux and needs Python 3.10 or later, with Git and Pip.
+
+```sh
+$ git clone https://github.com/dhondta/bots-scheduler.git
+$ cd bots-scheduler
+$ pip install -r requirements.txt
+$ ./bots-scheduler run
+```
+
+This only installs [Tinyscript](https://github.com/dhondta/tinyscript), needed by the launcher. At the first run, the launcher:
+
+- creates `conf/db.ini` and `conf/smtp.ini` from their templates, if they do not exist;
+- creates the virtual environment `.venv` and installs the packages of `requirements-server.txt` in it (this is done again only when the requirements change);
+- creates `.htpasswd` with the default credentials, if it does not exist.
+
+The Web interface is then available at `https://localhost:8888`. See [*Server tuning*](server.md) for the options.
+
+## Credentials
+
+!!! danger "Change the default credentials"
+    
+    The default credentials (`administrator:change-this`) are public. Change them before exposing the server.
+
+The authentication file has one line per user, with the password hashed with bcrypt. It can be managed with `htpasswd` (package `apache2-utils` on Debian and Ubuntu):
+
+```sh
+$ htpasswd -cB .htpasswd my-username
+```
+
+!!! note "Python 3.10 and 3.11"
+    
+    Recent versions of mitmproxy require Python 3.12. With an older version of Python, mitmproxy 11.0.2 is installed, which does not get security fixes anymore and does not support passwords containing `:`. Python 3.12 or later is thus recommended for exposing the server.
+
+## Maintenance
+
+- `./bots-scheduler clean` removes the SQLite database and **all the data files**.
+- `./bots-scheduler reset` does the same and also removes the virtual environment. The files of the `conf` folder are kept.
