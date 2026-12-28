@@ -1,61 +1,69 @@
-import os
+"""Web server."""
+import asyncio
+import logging
 import signal
-import tornado.web
-from ndscheduler import default_settings, settings
-from ndscheduler.server import handlers, server
+from concurrent.futures import ThreadPoolExecutor
+from tornado.web import Application
 
-from . import patches
+from . import settings
 from .files import FilesHandler
+from .handlers import *
+from .scheduler import Scheduler
 
 
-class StaticFileHandler(tornado.web.StaticFileHandler):
-    """ Serve the static files of this project and, for these that it does not redefine, the ones of NdScheduler. """
-    fallback = os.path.abspath(default_settings.STATIC_DIR_PATH)
+API = "/api/v1/"
 
-    @classmethod
-    def get_absolute_path(cls, root, path):
-        abspath = super().get_absolute_path(root, path)
-        return abspath if os.path.exists(abspath) else super().get_absolute_path(cls.fallback, path)
-
-    def validate_absolute_path(self, root, absolute_path):
-        if absolute_path.startswith(os.path.join(self.fallback, "")):
-            root = self.fallback
-        return super().validate_absolute_path(root, absolute_path)
+logger = logging.getLogger(__name__)
 
 
-class BotsSchedulerServer(server.SchedulerServer):
-    VERSION = 'v1'
-    singleton = None
+class Server:
+    """Scheduler with its Web interface and REST API. It must be created in the thread of the event loop."""
+    def __init__(self):
+        self.scheduler = Scheduler()
+        self.scheduler.datastore.reset_datafiles()
+        self.executor = ThreadPoolExecutor(settings.MAX_WORKERS)
+        self.application = Application(
+            [("/", IndexHandler)] +
+            [(API + path + suffix, handler) for path, handler in [
+                ("executions", ExecutionsHandler),
+                ("files", FilesHandler),
+                ("jobs", JobsHandler),
+            ] for suffix in ["", "/(.*)"]] +
+            [(API + "logs", AuditLogsHandler)],
+            debug=settings.DEBUG,
+            static_path=settings.STATIC_DIR_PATH,
+            template_path=settings.STATIC_DIR_PATH,
+            scheduler=self.scheduler,
+            executor=self.executor,
+        )
 
-    def __init__(self, scheduler_instance):
-        # Start scheduler
-        self.scheduler_manager = scheduler_instance
-        scheduler_instance.get_datastore()._reset_datafiles()
-        self.tornado_settings = {
-            'debug': settings.DEBUG,
-            'static_path': settings.STATIC_DIR_PATH,
-            'static_handler_class': StaticFileHandler,
-            'template_path': settings.TEMPLATE_DIR_PATH,
-            'scheduler_manager': self.scheduler_manager,
-        }
-        # Setup server
-        URLS = [
-            # Index page
-            (r'/', handlers.index.Handler),
-            # APIs
-            (r'/api/%s/files' % self.VERSION, FilesHandler),
-            (r'/api/%s/files/(.*)' % self.VERSION, FilesHandler),
-            (r'/api/%s/executions' % self.VERSION, handlers.executions.Handler),
-            (r'/api/%s/executions/(.*)' % self.VERSION, handlers.executions.Handler),
-            (r'/api/%s/jobs' % self.VERSION, handlers.jobs.Handler),
-            (r'/api/%s/jobs/(.*)' % self.VERSION, handlers.jobs.Handler),
-            (r'/api/%s/logs' % self.VERSION, handlers.audit_logs.Handler),
-        ]
-        self.application = tornado.web.Application(URLS, **self.tornado_settings)
+    def start(self):
+        self.scheduler.start()
+
+    async def stop(self):
+        """Stop the scheduler, after the end of the running jobs."""
+        self.scheduler.shutdown()
+        await asyncio.sleep(0)  # the scheduler is shut down in a callback
+        # wait for the custom runs without blocking the event loop, so that their responses can be sent
+        await asyncio.get_running_loop().run_in_executor(None, self.executor.shutdown)
+
+
+async def _run():
+    server, stop, loop = Server(), asyncio.Event(), asyncio.get_running_loop()
+    for s in [signal.SIGINT, signal.SIGTERM]:
+        loop.add_signal_handler(s, stop.set)
+    server.start()
+    http_server = server.application.listen(settings.HTTP_PORT, settings.HTTP_ADDRESS)
+    logger.info("Running server at %s:%d ...", settings.HTTP_ADDRESS, settings.HTTP_PORT)
+    logger.info("*** You can access scheduler web ui at http://localhost:%d ***", settings.HTTP_PORT)
+    await stop.wait()
+    loop.remove_signal_handler(signal.SIGINT)  # a second Ctrl+C does not wait for the running jobs
+    logger.info("Stopping scheduler ...")
+    http_server.stop()
+    await server.stop()
+    logger.info("Done. Bye ~")
 
 
 def run_server():
-    """ This function starts a scheduling server. The settings must have been set with core.config.configure. """
-    # NdScheduler only handles SIGINT ; also stop properly when terminated (e.g. by a service manager)
-    signal.signal(signal.SIGTERM, BotsSchedulerServer.signal_handler)
-    BotsSchedulerServer.run()
+    """Run the server until it is interrupted. The settings must have been set with core.settings.configure."""
+    asyncio.run(_run())

@@ -1,5 +1,5 @@
-"""Core of Bots Scheduler, on top of NdScheduler.
+"""Scheduling server.
 
-The order matters: call core.config.configure before importing core.server.
+It was originally based on NdScheduler (https://github.com/Nextdoor/ndscheduler), see the NOTICE file.
 """
 from . import compat

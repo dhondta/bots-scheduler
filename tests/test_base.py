@@ -2,10 +2,8 @@
 import configparser
 import pytest
 from core import base
-from core.config import database_config
+from core.settings import database_url
 from importlib import import_module
-from ndscheduler import settings
-from sqlalchemy.engine.url import make_url
 from unittest.mock import MagicMock, patch
 
 
@@ -54,21 +52,20 @@ def test_email():
         base._load_mail_config(None)
 
 
-@pytest.mark.parametrize("dbms,cls", [("mysql", "DatastoreMysql"), ("postgresql", "DatastorePostgresql")])
-def test_database_config(dbms, cls):
+@pytest.mark.parametrize("dbms", ["mysql", "postgresql"])
+def test_database_url(dbms):
     config = configparser.ConfigParser()
     config.read_string("[prod]\nuser=me\npassword=p@ss/%:1\nhostname=db.example.com\nport=1234\ndatabase=scheduler")
-    with patch.object(settings, "DATABASE_CONFIG_DICT", database_config(config, "prod", dbms)):
-        url = make_url(getattr(import_module("ndscheduler.core.datastore.providers." + dbms), cls).get_db_url())
+    url = database_url(config, "prod", dbms)
     assert (url.username, url.password, url.host, url.port, url.database) == \
            ("me", "p@ss/%:1", "db.example.com", 1234, "scheduler")
 
 
 def test_table_names():
-    from ndscheduler.core.datastore import tables
-    from core import files
-    assert [t.name for t in (tables.EXECUTIONS, tables.AUDIT_LOGS, tables.DATAFILES)] == \
-           ["t_executions", "t_logs", "t_files"]
+    from core.datastore import Datastore
+    d = Datastore()
+    assert [t.name for t in (d.jobs_t, d.executions, d.audit_logs, d.datafiles)] == \
+           ["t_jobs", "t_executions", "t_logs", "t_files"]
 
 
 def test_shell_jobs():

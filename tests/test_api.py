@@ -2,6 +2,7 @@
 that they do not depend on the implementation."""
 import json
 import os
+import pytest
 import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -72,8 +73,8 @@ class TestApi(ServerTestCase):
             assert DATETIME.match(l['created_time']) and l['user'] == "alice"
         assert logs['added']['job_name'] == "test" and logs['modified']['job_name'] == "new"
         assert logs['added']['description'] == "" and logs['custom_run']['description'] == eid
-        assert logs['modified']['description'].startswith(
-               '<b>name</b>: <font color="red">test</font> => <font color="green">new</font><br>')
+        assert logs['modified']['description'] == \
+               '<b>name</b>: <font color="red">test</font> => <font color="green">new</font><br>'
         # the description of a deleted job allows to create it again
         self.api("jobs/" + jid, "DELETE")
         self.wait_for(lambda: self.logs(jid) != [] and self.logs(jid)[0]['event'] == "deleted")
@@ -98,6 +99,7 @@ class TestApi(ServerTestCase):
         assert self.api("jobs") == {'jobs': []} and self.api("jobs/" + jid)['name'] == "test"
 
 
+@pytest.mark.skipif("TEST_DATABASE_URL" in os.environ, reason="this uses a SQLite database")
 class TestLegacyDatabase(ServerTestCase):
     """ Use a database created with NdScheduler 0.3.0, by version 1.3.0 of this project. """
     def get_app(self):

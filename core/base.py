@@ -1,5 +1,6 @@
 import configparser
 import logging
+import os
 import socket
 import struct
 import sys
@@ -7,7 +8,6 @@ import traceback
 from collections import OrderedDict
 from functools import wraps
 from html import escape
-from ndscheduler.job import JobBase as OriginalJobBase
 from tinyscript.helpers import send_mail
 from tinyscript.report import *
 from tinyscript.report import __features__
@@ -102,12 +102,31 @@ def report(f):
     return _wrapper
 
 
-class JobBase(OriginalJobBase):
-    """ JobBase enhancement for defining meta_info as a simple class attribute and handling default values. """
+def _description(cls, *args):
+    """ Default description of an execution. """
+    return "hostname: %s | pid: %d" % (socket.gethostname(), os.getpid())
+
+
+class JobBase:
+    """ Base class of the jobs, defined with a class attribute 'info' (see DEFAULTS) and a method 'run', whose result is
+         stored in JSON. The class methods can be redefined for customizing the description of the executions. """
+    get_scheduled_description = get_scheduled_error_description = get_running_description = get_failed_description = \
+        get_succeeded_description = classmethod(_description)
+    
+    def __init__(self, job_id, execution_id):
+        self.job_id = job_id
+        self.execution_id = execution_id
+    
+    def run(self, *args, **kwargs):
+        raise NotImplementedError("Please implement this function")
+    
     @classmethod
     def get_failed_result(cls):
         error = "".join(traceback.format_exception(*sys.exc_info()))
-        return Report(Title("Unexpected Error", color="red"), Code(escape(error), size=11)).html()
+        title, code = Title("Unexpected Error"), Code(escape(error))
+        # not given as arguments, as Tinyscript would then apply these styles to all the titles and codes afterwards
+        title._style, code._style = {'color': "red"}, dict(code._style, size=11)
+        return Report(title, code).html()
     
     @classmethod
     def get_scheduled_error_result(cls):
