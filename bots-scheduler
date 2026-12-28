@@ -1,7 +1,19 @@
 #!/usr/bin/env python3
 from glob import glob
 from subprocess import CalledProcessError, run as execute
-from tinyscript import *
+try:
+    from tinyscript import *
+except ModuleNotFoundError as e:
+    if e.name != "tinyscript":
+        raise
+    import os
+    import sys
+    message = "Tinyscript is not installed for %s ; install it with:\n  %s -m pip install -r requirements.txt" % \
+              (sys.executable, sys.executable)
+    if os.geteuid() == 0:
+        message = "Tinyscript is not installed for root ; if you installed the requirements as another user, run this " \
+                  "tool as that user, without sudo (root privileges are not needed)"
+    sys.exit(message)
 
 
 __author__    = "Alexandre D'Hondt"

@@ -50,3 +50,12 @@ def test_bad_profiles(launch):
     assert "does not exist" in launch("run", "--db-profile", "unknown", code=1)
     (launch.path / "conf" / "db.ini").write_text("[custom]\nfile_path = custom.db\n")
     assert "should have 'dbms' defined" in launch("run", "--db-profile", "custom", code=1)
+
+
+@pytest.mark.parametrize("uid, hint", [(1000, "-m pip install -r requirements.txt"), (0, "without sudo")])
+def test_missing_requirement(launch, uid, hint):
+    # simulates the user and the missing package, e.g. with sudo when it is only installed for the normal user
+    code = "import os, runpy, sys; os.geteuid = lambda: %d; sys.modules['tinyscript'] = None; " \
+           "runpy.run_path('bots-scheduler', run_name='__main__')" % uid
+    p = subprocess.run([sys.executable, "-c", code], cwd=launch.path, capture_output=True, text=True, timeout=60)
+    assert p.returncode == 1 and hint in p.stderr and "Traceback" not in p.stderr
