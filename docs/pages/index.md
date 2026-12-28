@@ -3,15 +3,17 @@
 [![Build Status](https://github.com/dhondta/bots-scheduler/actions/workflows/tests.yml/badge.svg)](https://github.com/dhondta/bots-scheduler/actions/workflows/tests.yml)
 [![Security](https://github.com/dhondta/bots-scheduler/actions/workflows/security.yml/badge.svg)](https://github.com/dhondta/bots-scheduler/actions/workflows/security.yml)
 
-Bots Scheduler is a scheduling system based on [Nextdoor Scheduler](https://github.com/Nextdoor/ndscheduler) that uses jobs templated upon [PyBots](https://github.com/dhondta/python-pybots). It especially focuses on tasks derived from security-related Web services like Shodan or Censys. See the [*Available jobs* page](jobs.md) for a complete list of the available jobs.
+Bots Scheduler is a scheduling system, originally based on [Nextdoor Scheduler](https://github.com/Nextdoor/ndscheduler), that uses jobs templated upon [PyBots](https://github.com/dhondta/python-pybots). It especially focuses on tasks derived from security-related Web services like Shodan or Censys. See the [*Available jobs* page](jobs.md) for a complete list of the available jobs.
 
-## NdScheduler variations
+## How it works
 
-This project implements a launcher for the [NdScheduler](https://github.com/Nextdoor/ndscheduler) server relying on [Tinyscript](https://github.com/dhondta/tinyscript) that uses a virtual environment. It also provides an alternate version of the Web User Interface for enhancing job results and their flexibility to provide formatted reports. Also, in-memory code mutation is achieved using [Tinyscript](https://github.com/dhondta/tinyscript) to adapt/fix some places in the code base of [NdScheduler](https://github.com/Nextdoor/ndscheduler).
+The launcher, relying on [Tinyscript](https://github.com/dhondta/tinyscript), installs the dependencies in a virtual environment and runs the server. This uses [APScheduler](https://apscheduler.readthedocs.io/en/stable/) for scheduling the jobs, [SQLAlchemy](https://www.sqlalchemy.org/) for storing them and [Tornado](https://www.tornadoweb.org/en/stable/) for the Web interface and the REST API.
+
+The Web interface and the REST API come from [NdScheduler](https://github.com/Nextdoor/ndscheduler), on which this project relied until version 1.3. They have been enhanced for managing data files and for displaying formatted reports.
 
 ## Security features
 
-This project also uses [mitmproxy](https://github.com/mitmproxy/mitmproxy) to protect the original Web server with:
+This project also uses [mitmproxy](https://github.com/mitmproxy/mitmproxy) to protect the Web server with:
 
 - an authentication proxy (currently relying on HTTP Basic Auth)
 - HTTPS enforcement

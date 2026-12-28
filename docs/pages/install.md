@@ -33,6 +33,15 @@ $ htpasswd -cB .htpasswd my-username
     
     Recent versions of mitmproxy require Python 3.12. With an older version of Python, mitmproxy 11.0.2 is installed, which does not get security fixes anymore and does not support passwords containing `:`. Python 3.12 or later is thus recommended for exposing the server.
 
+## Upgrading
+
+Get the new version with `git pull`, then run the launcher as usual: it updates the virtual environment.
+
+!!! warning "From version 1.3 or older"
+    
+    - The jobs stored in the database are updated when the server starts, as they referred to NdScheduler. The original ones are first copied to the table `scheduler_jobs_backup`. Before going back to an older version, restore them in the table `scheduler_jobs`: **the older version would delete the updated jobs**.
+    - Custom jobs that import `ndscheduler` must use `from botscheduler import *` instead (see [*How to make a job*](howto.md)).
+
 ## Maintenance
 
 - `./bots-scheduler clean` removes the SQLite database and **all the data files**.

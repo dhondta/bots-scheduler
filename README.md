@@ -7,7 +7,7 @@
 [![Security](https://github.com/dhondta/bots-scheduler/actions/workflows/security.yml/badge.svg)](https://github.com/dhondta/bots-scheduler/actions/workflows/security.yml)
 [![License](https://img.shields.io/badge/license-AGPL%20v3-lightgrey.svg)](https://github.com/dhondta/bots-scheduler/blob/master/LICENSE)
 
-This application is a scheduling system based on [Nextdoor Scheduler](https://github.com/Nextdoor/ndscheduler/) that uses jobs templated upon [PyBots](https://github.com/dhondta/python-pybots). It especially focuses on tasks derived from security-related Web services like Shodan or Censys. Additionally, it protects the original Web server from Nextdoor with an authentication proxy based on [mitmproxy](https://github.com/mitmproxy/mitmproxy/).
+This application is a scheduling system, originally based on [Nextdoor Scheduler](https://github.com/Nextdoor/ndscheduler/), that uses jobs templated upon [PyBots](https://github.com/dhondta/python-pybots). It especially focuses on tasks derived from security-related Web services like Shodan or Censys. Additionally, it protects its Web server with an authentication proxy based on [mitmproxy](https://github.com/mitmproxy/mitmproxy/).
 
 ```sh
 $ git clone https://github.com/dhondta/bots-scheduler.git

@@ -73,7 +73,7 @@ Option | Description | Default
 
 ## Backend database
 
-Thanks to [NdScheduler](https://github.com/Nextdoor/ndscheduler), 3 different classical backends can be selected: SQLite, MySQL and PostgreSQL. The table names can all be tuned for a better flexibility into a production DBMS.
+3 different classical backends can be selected: SQLite, MySQL and PostgreSQL. The table names can all be tuned for a better flexibility into a production DBMS.
 
 Option | Description | Default
 --- | --- | ---

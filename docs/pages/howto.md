@@ -16,11 +16,11 @@ The plugin architecture of this project relies on the jobs folder(s), configurab
 $ ./bots-scheduler run [...] --jobs my-jobs-folder --jobs my-other-jobs-folder
 ```
 
-A folder can contain job class definitions in Python modules that will be dynamically loaded. The API for job class' definition is slightly enhanced regarding this of [NdScheduler](https://github.com/Nextdoor/ndscheduler), for the sake of simplicity.
+A folder can contain job class definitions in Python modules that will be dynamically loaded.
 
 ## Job class template
 
-On the contrary of [NdScheduler](https://github.com/Nextdoor/ndscheduler), in this project, `ndscheduler.job.JobBase` can be subclassed as many times as needed without having each proxy class being captured as a usable job class. In other words, only leaf job classes in the inheritance tree are loaded.
+`JobBase` can be subclassed as many times as needed without having each proxy class being captured as a usable job class. In other words, only leaf job classes in the inheritance tree are loaded.
 
 The following snippet shows a job class template:
 
