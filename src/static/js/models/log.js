@@ -35,7 +35,7 @@ define(['config',
      * @return {string} html string for job name.
      */
     getJobNameHTMLString: function() {
-      var jobName = this.get('job_name'),
+      var jobName = _.escape(this.get('job_name')),
           jobId = this.get('job_id');
       return '<a href="/#jobs/' + jobId + '">' + jobName + '</a>';
     },

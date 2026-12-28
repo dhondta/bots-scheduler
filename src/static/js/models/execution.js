@@ -37,7 +37,7 @@ define(['config',
 
       var jobName = '';
       try {
-        jobName = this.get('job')['name'];
+        jobName = _.escape(this.get('job')['name']);
       } catch (e) {
         jobName = '<span class="failed-color">Unknown Job</span>';
       }
