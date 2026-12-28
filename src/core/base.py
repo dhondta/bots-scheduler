@@ -8,12 +8,14 @@ import traceback
 from collections import OrderedDict
 from functools import wraps
 from html import escape
+from ipaddress import ip_address
 from tinyscript.helpers import send_mail
 from tinyscript.report import *
 from tinyscript.report import __features__
 
 
-__all__ = ["JobBase", "OrderedDict", "escape", "ip2int", "read_entries", "report"] + __features__
+__all__ = ["JobBase", "OrderedDict", "escape", "findings", "ip2int", "read_entries", "report", "sort_hosts"] + \
+          __features__
 
 
 DEFAULTS = {
@@ -38,6 +40,36 @@ def read_entries(path):
     """ Get the entries of a data file, without its description, comments and empty lines. """
     with open(path, encoding="utf-8", errors="replace") as f:
         return [l.strip() for l in f if l.strip() != "" and not l.startswith("#")]
+
+
+def sort_hosts(hosts):
+    """ Sort a dictionary by host, i.e. the IPv4 addresses, then the IPv6 ones, then the names. """
+    def _key(item):
+        try:
+            ip = ip_address(item[0])
+            return ip.version, int(ip), ""
+        except ValueError:
+            return 9, 0, item[0]
+    return OrderedDict(sorted(hosts.items(), key=_key))
+
+
+def findings(title, data, errors=None):
+    """ Make the report items for what was found, if any, then for what could not be checked.
+
+    :param title:  title of the section
+    :param data:   dictionary or list, displayed as a table
+    :param errors: dictionary of the error messages by item, e.g. the attribute 'errors' of a bot
+    """
+    items = [Section(title)]
+    if len(data) > 0:
+        items.append(Data(data))
+    else:
+        items.append(Text("Nothing found"))
+        # not given as an argument, see JobBase.get_failed_result
+        items[-1]._style = {} if errors else {'color': "green"}
+    if errors:
+        items.extend([Section("Could not be checked"), Data(errors)])
+    return items
 
 
 def _load_mail_config(config, *profiles):

@@ -118,6 +118,9 @@ define(['spin', 'noty', 'underscore'], function(Spinner) {
         return parseFloat(input.value);
       }
       if (!$.trim(input.value)) {
+        if (input.hasAttribute('argoptional')) {
+          return '';
+        }
         var descr = input.getAttribute('placeholder');
         throw new Error('Please fill in a ' + descr[0].toLowerCase() + descr.slice(1));
       }

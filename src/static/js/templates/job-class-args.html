@@ -10,7 +10,8 @@
             if (value !== undefined) { value = JSON.stringify(value); }
         } %>
         <% if (argument.type == "string") { %>
-            <input type="text" class="form-control" placeholder="<%- argument.description %>" value="<%- value %>" argtype="string">
+            <input type="text" class="form-control" placeholder="<%- argument.description %><%- argument.optional ? " (optional)" : "" %>"
+                   value="<%- value %>" argtype="string"<%- argument.optional ? " argoptional" : "" %>>
         <% } else if (argument.type == "list") { %>
             <input type="text" class="form-control" placeholder="<%- argument.description %>" value="<%- value %>" argtype="list">
         <% } else if (argument.type == "bool") { %>

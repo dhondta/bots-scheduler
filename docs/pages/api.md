@@ -30,7 +30,7 @@ Field | Description
 --- | ---
 `name` | name of the job (required)
 `job_class_string` | job class, with its folder and module, e.g. `jobs.shodan.ShodanHostsCheckJob` (required)
-`pub_args` | list of the arguments, in the order of the [job class](howto.md#arguments)
+`pub_args` | list of the arguments, in the order of the [job class](howto.md#arguments) ; the last ones can be left out if they are optional
 `month`, `day`, `day_of_week`, `hour`, `minute` | schedule, with at least one of these fields, in the [format of APScheduler](https://apscheduler.readthedocs.io/en/3.x/modules/triggers/cron.html#expression-types)
 
 For instance, this adds a job that runs every day at 6:00, in the timezone of the server:

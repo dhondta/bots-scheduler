@@ -37,10 +37,19 @@ If you already use version 1.3 or older, read [*Upgrading*](https://bots-schedul
 
 Service | Checks | Status
 --- | --- | ---
+[abuse.ch](https://abuse.ch) | hosts linked to malware (URLhaus, ThreatFox) | needs a free key
+[Censys](https://censys.com) | open ports of IP addresses, hostnames from certificates | needs a token ; certificates need a paid account
+[Cert Spotter](https://sslmate.com/certspotter/) | new certificates and hostnames of domains | available
+[GreyNoise](https://www.greynoise.io) | your IP addresses scanning the Internet, a sign of compromise | available, about 50 free searches per week
 [Have I Been Pwned?](https://haveibeenpwned.com) | domains in known data breaches, pwned passwords | available
-[Shodan](https://www.shodan.io) | open ports and services of IP addresses | available, needs an API key
+[InternetDB](https://internetdb.shodan.io) | open ports and potential vulnerabilities of IP addresses | available, for non-commercial use
+[LeakIX](https://leakix.net) | exposed services and leaks of IP addresses and domains | needs a free API key
+[Lookalike domains](https://github.com/elceef/dnstwist) | registered domains that look like yours, e.g. for phishing | available
+[Netlas](https://netlas.io) | open ports and software of hosts | available, about 50 free requests per day, for non-commercial use
+[Ransomware.live](https://www.ransomware.live) | organizations claimed as victims by ransomware groups | available, for personal use
+[Shodan](https://www.shodan.io) | open ports and services of IP addresses | needs an API key
+Vulnerabilities | CVEs and open source packages, sorted by actual risk ([KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), [EPSS](https://www.first.org/epss/), [NVD](https://nvd.nist.gov), [OSV](https://osv.dev)) | available
 Shell | output of any command | disabled by default, for security
-[Censys](https://censys.com) | open ports of IP addresses, hostnames from certificates | disabled until PyBots supports its new API
 HaveIBeenSold, NuclearLeaks | | disabled, as these services do not exist anymore
 
 ## :books: Documentation

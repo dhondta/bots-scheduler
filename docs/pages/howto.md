@@ -121,6 +121,15 @@ Type | Field in the WUI | Value given to `run`
 `file` | list of the data files | absolute path to the file
 `list` | text in JSON, e.g. `["a", 1]` | list ; if it is the only argument of the job class, its items are the arguments
 
+A `string` with `'optional': True` can be left empty in the WUI. Put it last and give it a default value in `run`, e.g. for an API key that is not mandatory:
+
+```python
+'arguments': [{'type': 'file', 'description': 'Path to the list of domain names'},
+              {'type': 'string', 'description': 'API key', 'optional': True}],
+[...]
+def run(self, domains_path, api_key="", **kwargs):
+```
+
 ## Report objects
 
 As mentioned before, report objects can be used to tune report's layout to be displayed for an execution in the WUI. The following screenshot shows where a report is generated and how it looks like.
@@ -172,19 +181,24 @@ The robot getting the hosts formats them as a dictionary, suitable for use with 
 
 Defining a job class is one issue, writing robot classes in [PyBots](https://github.com/dhondta/python-pybots) is another. Of course, the `run` method can always contain machinery to perform complex network communication tasks, but [PyBots](https://github.com/dhondta/python-pybots) is aimed at standardizing the way robots are made and used through context managers. If you would like to get a new robot implemented for use in a Bots Scheduler job, please [submit an enhancement issue](https://github.com/dhondta/python-pybots/issues/new) or implement it yourself, preferably [sending a pull request](https://github.com/dhondta/python-pybots/pulls) for incrementing the library.
 
-The way robots from [PyBots](https://github.com/dhondta/python-pybots) can be used is particularly convenient for sparing lines of code in job class definitions. For instance, `nuclearleaks.NuclearLeaksJob`'s `run` method starts with:
+The way robots from [PyBots](https://github.com/dhondta/python-pybots) can be used is particularly convenient for sparing lines of code in job class definitions. For instance, this is the whole `run` method of `netlas.NetlasHostsCheckJob`:
 
 ```python
 @report
-def run(self, emails_domains_path, **kwargs):
-    with NuclearLeaksBot() as bot:
-        self._data = bot.breaches_from_list(*read_entries(emails_domains_path))
-    [...]
+def run(self, hosts_path, api_key="", **kwargs):
+    with NetlasBot(api_key or None) as bot:
+        self._data = bot.hosts_from_list(*read_entries(hosts_path))
+        errors = bot.errors
+    return findings("Hosts found on Netlas", sort_hosts(self._data), errors)
 ```
 
-The whole work is done by the `NuclearLeaksBot` that exposes a very simple interface for getting its result. Setting `self._data` triggers the [email notifications](server.md#notifications) when it is not empty.
+The whole work is done by the `NetlasBot` that exposes a very simple interface for getting its result. Setting `self._data` triggers the [email notifications](server.md#notifications) when it is not empty. Setting `self._notify` to `True` or `False` overrides this.
 
-`botscheduler` also provides `read_entries(path)`, which returns the entries of a data file without its description, comments and empty lines.
+`botscheduler` also provides these functions:
+
+- `read_entries(path)` returns the entries of a data file without its description, comments and empty lines.
+- `sort_hosts(hosts)` sorts a dictionary by host: the IP addresses, then the names.
+- `findings(title, data, errors)` makes the report items for the data, or *Nothing found* if it is empty. If some items could not be checked, e.g. because of a rate limit, it also lists these errors, so that the report does not look complete.
 
 Another example is `shodan.ShodanHostsCheckJob` that calls `ShodanBot`, itself relying on `ShodanAPI` that implements the full API as of [this documentation](https://developer.shodan.io/api).
 

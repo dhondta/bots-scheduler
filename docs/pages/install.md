@@ -44,7 +44,8 @@ Get the new version with `git pull`, then run the launcher as usual: it updates 
     - The code is now in the `src` folder. If you changed a file, e.g. `jobs/shell.py` for enabling the shell commands, `git pull` may refuse to overwrite it: save your change with `git stash` before pulling, then restore it with `git stash pop`. Your own modules in the `jobs` folder can stay there, they are still loaded.
     - The jobs stored in the database are updated when the server starts, as they referred to NdScheduler. The original ones are first copied to the table `scheduler_jobs_backup`. **An older version would delete the updated jobs**: see below before going back to it.
     - Custom jobs that import `ndscheduler` must use `from botscheduler import *` instead (see [*How to make a job*](howto.md)).
-    - The jobs relying on Censys, HaveIBeenSold and NuclearLeaks are disabled, as these services are not available anymore (see [*Available jobs*](jobs.md)). Those already scheduled do not run and are hidden, with their executions.
+    - The jobs relying on HaveIBeenSold and NuclearLeaks are disabled, as these services are not available anymore (see [*Available jobs*](jobs.md)). Those already scheduled do not run and are hidden, with their executions.
+    - The jobs relying on Censys use the API of its new platform, with a personal access token instead of an API identifier and secret. Those already scheduled fail until they are deleted and added again with a token.
     - Scripts that use the REST API now get an error 400, with the reason, when a job cannot be modified, deleted, paused or resumed. The older versions could answer 200 in this case.
 
 For going back to version 1.3 or older, stop the server, restore the original jobs in the database, then get the older version:

@@ -17,7 +17,5 @@ class HaveIBeenSoldJob(JobBase):
     def run(self, emails_path, **kwargs):
         with HaveIBeenSoldBot() as bot:
             self._data = bot.check_from_list(*read_entries(emails_path))
-        report = [Section("Email addresses found on HaveIBeenSold?")]
-        report.append(List(*map(escape, self._data)) if len(self._data) > 0 else Text("None", color="green"))
-        return report
+        return findings("Email addresses found on HaveIBeenSold?", self._data)
 

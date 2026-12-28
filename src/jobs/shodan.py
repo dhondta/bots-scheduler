@@ -16,8 +16,5 @@ class ShodanHostsCheckJob(JobBase):
     def run(self, api_key, ips_path, **kwargs):
         with ShodanBot(api_key) as bot:
             self._data = bot.hosts_from_list(*read_entries(ips_path))
-        hosts = OrderedDict()
-        for host, data in sorted(self._data.items(), key=lambda x: ip2int(x[0])):
-            hosts[host] = data
-        return [Section("Hosts found on Shodan"), Data(hosts)]
+        return [Section("Hosts found on Shodan"), Data(sort_hosts(self._data))]
 
