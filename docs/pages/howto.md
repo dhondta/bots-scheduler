@@ -130,7 +130,7 @@ The way robots from [PyBots](https://github.com/dhondta/python-pybots) can be us
 @report
 def run(self, emails_domains_path, **kwargs):
     with NuclearLeaksBot() as bot:
-        self._data = breaches_per_domain(bot, emails_domains_path)
+        self._data = bot.breaches_from_list(*read_entries(emails_domains_path))
     [...]
 ```
 

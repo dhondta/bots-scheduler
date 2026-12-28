@@ -104,11 +104,10 @@ def test_shodan_job(data):
 
 def test_haveibeenpwned_jobs(data):
     hibp = import_module("jobs.haveibeenpwned")
-    # all the domains shall be reported, not only the last one
     breach = lambda domain: {'Title': domain.upper(), 'Description': "See <a href=\"x\">R&amp;D</a>",
                              'BreachDate': "2020-01-01", 'AddedDate': "2020-01-02T00:00:00Z", 'PwnCount': 1,
                              'DataClasses': ["Emails"], 'IsVerified': True, 'IsFabricated': False, 'LogoPath': "x"}
-    with bot(hibp, "HaveIBeenPwnedBot", breaches_from_list=lambda *d: {d[-1]: [breach(d[-1])]}):
+    with bot(hibp, "HaveIBeenPwnedBot", breaches_from_list=lambda *d: {x.split("@")[-1]: [breach(x.split("@")[-1])] for x in d}):
         html = run(hibp.HaveIBeenPwnedJob, data("# emails\na@adobe.com\nb@adobe.com\nexample.com"))
     assert html.count("ADOBE.COM") == html.count("EXAMPLE.COM") == 1
     assert "See R&amp;D" in html and "Verified" in html
@@ -126,6 +125,6 @@ def test_haveibeensold_job(data):
 
 def test_nuclearleaks_job(data):
     nl = import_module("jobs.nuclearleaks")
-    with bot(nl, "NuclearLeaksBot", breaches_from_list=lambda *d: {d[-1]: [{'database': d[-1], 'entries': 42}]}):
+    with bot(nl, "NuclearLeaksBot", breaches_from_list=lambda *d: {x: [{'database': x, 'entries': 42}] for x in d}):
         html = run(nl.NuclearLeaksJob, data("a.com\nb.com"))
     assert "a.com" in html and "b.com" in html and "42" in html

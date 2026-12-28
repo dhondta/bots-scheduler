@@ -11,6 +11,8 @@ class CensysHostsCheckJob(JobBase):
         'arguments':      [{'type': 'string', 'description': 'Censys API identifier'},
                            {'type': 'string', 'description': 'Censys API secret'},
                            {'type': 'file', 'description': 'Path to the list of IP addresses or networks'}],
+        # PyBots uses the API v1, retired by Censys ; to be enabled again once it supports the API of the new platform
+        'enabled':        False,
     }
 
     @report
@@ -31,6 +33,8 @@ class CensysHostsEnumeration(JobBase):
         'arguments':      [{'type': 'string', 'description': 'Censys API identifier'},
                            {'type': 'string', 'description': 'Censys API secret'},
                            {'type': 'file', 'description': 'Path to the list of domain names'}],
+        # PyBots uses the API v1, retired by Censys ; to be enabled again once it supports the API of the new platform
+        'enabled':        False,
     }
 
     @report

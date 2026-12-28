@@ -31,6 +31,10 @@ This module contains two jobs:
 
 ## Censys
 
+!!! warning "Not enabled anymore"
+    
+    [PyBots](https://github.com/dhondta/python-pybots) uses the API v1 of Censys, which has been retired. These jobs are **disabled** until PyBots supports the API of the new Censys Platform.
+
 This module contains two jobs:
 
 - *Censys - Hosts and open ports check*: It checks a list of IP addresses and networks (in CIDR notation) for publicly accessible ports.
@@ -61,6 +65,10 @@ This module contains two jobs:
 
 ## Have I Been Sold?
 
+!!! warning "Not enabled anymore"
+    
+    The service was discontinued and its domain now belongs to a third party. This job is **disabled** and PyBots refuses to send email addresses to this domain.
+
 This module contains one job:
 
 - *Have I Been Sold - Emails check*: It checks a list of email addresses against a database of publicly sold emails (e.g. for advertising).
@@ -69,6 +77,10 @@ This module contains one job:
 
 
 ## Nuclear Leaks
+
+!!! warning "Not enabled anymore"
+    
+    The website is not available anymore. This job is **disabled**.
 
 This module contains one job:
 
