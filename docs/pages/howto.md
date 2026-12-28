@@ -22,6 +22,42 @@ A folder can contain job class definitions in Python modules that will be dynami
     
     The scheduled jobs refer to their class with its folder, module and name, e.g. `jobs.shell.ShellCommand`. If one of these changes, the scheduled jobs that use it are not displayed anymore and their executions fail.
 
+## A first job
+
+Create a folder at the root of the project, e.g. `myjobs`, with this module named `dns.py`:
+
+```python
+"""A job to resolve domain names."""
+import socket
+from botscheduler import *
+
+
+class ResolveJob(JobBase):
+    info = {
+        'job_class_name': "DNS - Domains resolution",
+        'notes':          "This will resolve the domain names of the provided file.",
+        'arguments':      [{'type': 'file', 'description': 'Path to the list of domain names'}],
+    }
+
+    @report
+    def run(self, domains_path, **kwargs):
+        addresses = {}
+        for domain in read_entries(domains_path):
+            try:
+                addresses[domain] = socket.gethostbyname(domain)
+            except OSError:
+                addresses[domain] = "not found"
+        return Section("Domains"), Data(addresses)
+```
+
+Then start the server with this folder:
+
+```sh
+$ ./bots-scheduler run --jobs myjobs
+```
+
+*DNS - Domains resolution* is now in the list of job classes when adding a job. The server must be restarted after each change of a module.
+
 ## Job class template
 
 `JobBase` can be subclassed as many times as needed without having each proxy class being captured as a usable job class. In other words, only leaf job classes in the inheritance tree are loaded.
@@ -57,13 +93,13 @@ In this template, we notice:
 For the job information, note that:
 
 - `job_class_name` is displayed in the dropdown list when adding or modifying a job. Beware of name clashes as multiple classes can be defined at different locations, thus having a unique job class string (e.g. `jobs.shell.ShellCommand` and `my-jobs-folder.myjob.ShellCommand`) while being displayed as the same name in the WUI.
-- `arguments` is a list of dictionaries, one per argument, with the `type` and `description` fields. These are displayed in the WUI as help when adding or modifying a job.
+- `arguments` is a list of dictionaries, one per argument, with the `type` and `description` fields (see [*Arguments*](#arguments)). The descriptions are displayed in the WUI as help when adding or modifying a job.
 - `report_title` holds a static report title but can be omitted if the first return value of the `run` method is itself a title report object.
 - `enabled` is `True` by default for any job class. It can thus be omitted for enabled jobs but must be included for disabling one (e.g. `shell.RawShellCommand`).
 
 !!! note "Jobs visibility"
     
-    A job that has its `enabled` property set to `False` will not be visible at all in the WUI, that is, in the *Jobs* section but in the *Executions* and *Logs* sections as well.
+    A job that has its `enabled` property set to `False` is not visible at all in the WUI: neither in the *Jobs* section, nor in the *Reports* and *Logs* sections. It does not run anymore if it is already scheduled.
     
     <p align="center"><table><tbody><tr><td>
     <img src="img/shell-commands-enabled.png" alt="Shell commands enabled">
@@ -72,6 +108,18 @@ For the job information, note that:
     <img src="img/shell-commands-disabled.png" alt="Shell commands disabled">
     In this example, job executions and related audit logs will NOT be viewable.
     </td></tr></tbody></table></p>
+
+## Arguments
+
+The arguments of a job class are given to its `run` method in the same order. Their type sets how they are filled in:
+
+Type | Field in the WUI | Value given to `run`
+--- | --- | ---
+`string` | text | string
+`bool` | checkbox | `True` or `False`
+`range` | slider, tuned with the optional fields `min` (0), `max` (10) and `step` (1) of the argument | number
+`file` | list of the data files | absolute path to the file
+`list` | text in JSON, e.g. `["a", 1]` | list ; if it is the only argument of the job class, its items are the arguments
 
 ## Report objects
 

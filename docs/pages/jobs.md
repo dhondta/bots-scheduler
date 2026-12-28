@@ -8,14 +8,28 @@
 
 -----
 
+Module | Checks | Status
+--- | --- | ---
+[Shell](#shell) | output of a command | disabled by default
+[Censys](#censys) | open ports, hostnames from certificates | disabled, API retired
+[Have I Been Pwned?](#have-i-been-pwned) | breached domains, pwned passwords | available
+[Have I Been Sold?](#have-i-been-sold) | sold email addresses | disabled, service discontinued
+[Nuclear Leaks](#nuclear-leaks) | breached domains | disabled, website not available
+[Shodan](#shodan) | open services | available, API key required
+
+A job is added in the *Jobs* section of the WUI, with its schedule. This one is in the timezone of the server, UTC by default (see [*Scheduler*](server.md#scheduler)), and has the syntax of Cron, e.g. `*/10` for every 10 minutes.
+
+!!! warning "Arguments are not secret"
+    
+    The arguments of a job, including API keys, are stored in clear text in the database and shown to all the users.
+
 Jobs taking a file as an argument use the data files managed in the *Files* section of the WUI. Such a file has one entry per line. Empty lines and lines starting with `#` are ignored ; if the first line starts with `#`, it is displayed as the description of the file.
 
 ## Shell
 
 !!! danger "Not enabled by default"
     
-    Due to the obvious dangerousness of letting a user trigger OS commands, the following jobs are **disabled by default**. These can be enabled by editing `src/jobs/shell.py` and setting the `info` key `enabled` to `True`.
-
+    Due to the obvious dangerousness of letting a user trigger OS commands, the following jobs are **disabled by default**. These can be enabled by editing `src/jobs/shell.py` and setting the `info` key `enabled` to `True`, then restarting the server.
 
 This module contains two jobs:
 
@@ -74,7 +88,6 @@ This module contains one job:
 - *Have I Been Sold - Emails check*: It checks a list of email addresses against a database of publicly sold emails (e.g. for advertising).
 
 <p align="center"><img src="img/job_hibs-emails-check.png" alt="Have I Been Sold - Emails check"></p>
-
 
 ## Nuclear Leaks
 
