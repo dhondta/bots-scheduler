@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
+from glob import glob
 from subprocess import CalledProcessError, run as execute
 from tinyscript import *
 
 
 __author__    = "Alexandre D'Hondt"
-__version__   = "1.3.0"
+__version__   = "2.0.0"
 __copyright__ = "A. D'Hondt"
 __license__   = "agpl-3.0"
-__reference__ = "https://github.com/Nextdoor/ndscheduler"
 __source__    = "https://github.com/dhondta/bots-scheduler"
 __requires__  = {'tinyscript': "2.0.0"}
 __docformat__ = "md"
 __doc__ = """
-This tool is a launcher for the Nextdoor Scheduler with a set of jobs based on robots made with PyBots
+This tool is a launcher for a cron-style scheduling server with a set of jobs based on robots made with PyBots
  (https://github.com/dhondta/python-pybots).
 Moreover, it provides authentication through the use of an integrated reverse proxy.
 """
@@ -22,11 +22,10 @@ BANNER_FONT   = "smkeyboard"
 BANNER_STYLE  = {'fgcolor': "lolcat"}
 DEFAULT_USERS = ["administrator:change-this"]
 LOG_FORMAT    = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-STATIC_PATH   = "static"
+SOURCE_PATH   = "src"
+STATIC_PATH   = "src/static"
 VENV_NAME     = ".venv"
 VENV_REQS     = "requirements-server.txt"
-# installed without its dependencies, pinned to versions of 2015 ; VENV_REQS is used instead (see core.compat)
-NDSCHEDULER   = "ndscheduler==0.3.0"
 DB_DRIVERS    = {'mysql': "pymysql", 'postgresql': "psycopg2-binary"}
 
 
@@ -35,7 +34,7 @@ def setup_venv(dbms, no_cache=False, verbose=False):
     with open(VENV_REQS) as f:
         requirements = f.read()
     driver = [DB_DRIVERS[dbms]] if dbms in DB_DRIVERS else []
-    state = "\n".join([sys.version, NDSCHEDULER, requirements] + driver)
+    state = "\n".join([sys.version, requirements] + driver)
     stamp = os.path.join(VENV_NAME, ".requirements")
     if os.path.isfile(stamp):
         with open(stamp) as f:
@@ -44,10 +43,13 @@ def setup_venv(dbms, no_cache=False, verbose=False):
     virtualenv.cli_run([VENV_NAME])  # if it already exists, its packages are kept
     # do not let packages from outside of the virtual environment interfere with Pip
     env = {k: v for k, v in os.environ.items() if k not in ["PYTHONHOME", "PYTHONPATH"]}
-    pip = [os.path.join(VENV_NAME, "bin", "python"), "-m", "pip", "install", "--upgrade"]
-    pip += ([] if verbose else ["-q"]) + (["--no-cache-dir"] if no_cache else [])
-    for args in [["-r", VENV_REQS] + driver, ["--no-deps", NDSCHEDULER]]:
-        execute(pip + args, env=env, check=True)
+    pip = [os.path.join(VENV_NAME, "bin", "python"), "-m", "pip"]
+    quiet = [] if verbose else ["-q"]
+    # installed by the previous versions ; Pip would complain about its obsolete dependencies
+    if len(glob(os.path.join(VENV_NAME, "lib", "python*", "site-packages", "ndscheduler"))) > 0:
+        execute(pip + ["uninstall", "-y", "ndscheduler"] + quiet, env=env, check=True)
+    execute(pip + ["install", "--upgrade", "-r", VENV_REQS] + driver + quiet + \
+            (["--no-cache-dir"] if no_cache else []), env=env, check=True)
     with open(stamp, 'w') as f:
         f.write(state)
 
@@ -118,9 +120,8 @@ if __name__ == "__main__":
     # initialization and logging configuration
     initialize(add_version=True, ext_logging=True, noargs_action="help")
     logging.renameLogger("main", "bots_scheduler")
-    logging.setLoggers("apscheduler.executors.default", "core.base", "mitmproxy.reverse.proxy",
-                       "ndscheduler.core.scheduler_manager", "ndscheduler.core.scheduler.base", "ndscheduler.job",
-                       "ndscheduler.server.server", "numexpr.utils", "tornado.access", "tornado.application")
+    logging.setLoggers("apscheduler.executors.default", "core.base", "core.datastore", "core.scheduler", "core.server",
+                       "mitmproxy.reverse.proxy", "numexpr.utils", "tornado.access", "tornado.application")
     # complete args namespace with additional settings from the constants above
     args.default_users = DEFAULT_USERS
     args.static_path   = STATIC_PATH
@@ -140,12 +141,12 @@ if __name__ == "__main__":
         except CalledProcessError:
             logger.critical("Could not install the requirements in the virtual environment")
             sys.exit(1)
-        os.environ['NDSCHEDULER_SETTINGS_MODULE'] = "ndscheduler.default_settings"
         with VirtualEnv(VENV_NAME):
-            from core.config import configure
-            configure(args)  # this must be done before the next imports
+            sys.path.insert(0, os.path.abspath(SOURCE_PATH))
             from core import base
             from core.server import run_server
+            from core.settings import configure
+            configure(args)
             base._load_mail_config(args.smtp_config, *(args.smtp_profile or []))
             sys.modules['botscheduler'] = base
             if not args.local:

@@ -10,17 +10,57 @@
 
 ## Overview
 
-The plugin architecture of this project relies on the jobs folder(s), configurable through the `--jobs` option of the *basic options* (see [the *Server tuning* section](server.md)). These jobs folders are Python packages to be imported by the main application.
+The plugin architecture of this project relies on the jobs folder(s), configurable through the `--jobs` option of the *basic options* (see [the *Server tuning* section](server.md)). These jobs folders are Python packages to be imported by the main application. They are given by name, not by path, and searched in the `src` folder, which holds the available jobs (`src/jobs`), then at the root of the project. Put your own folders at the root.
 
 ```sh
 $ ./bots-scheduler run [...] --jobs my-jobs-folder --jobs my-other-jobs-folder
 ```
 
-A folder can contain job class definitions in Python modules that will be dynamically loaded. The API for job class' definition is slightly enhanced regarding this of [NdScheduler](https://github.com/Nextdoor/ndscheduler), for the sake of simplicity.
+A folder can contain job class definitions in Python modules that will be dynamically loaded.
+
+!!! warning "Moving or renaming a job class"
+    
+    The scheduled jobs refer to their class with its folder, module and name, e.g. `jobs.shell.ShellCommand`. If one of these changes, the scheduled jobs that use it are not displayed anymore and their executions fail.
+
+## A first job
+
+Create a folder at the root of the project, e.g. `myjobs`, with this module named `dns.py`:
+
+```python
+"""A job to resolve domain names."""
+import socket
+from botscheduler import *
+
+
+class ResolveJob(JobBase):
+    info = {
+        'job_class_name': "DNS - Domains resolution",
+        'notes':          "This will resolve the domain names of the provided file.",
+        'arguments':      [{'type': 'file', 'description': 'Path to the list of domain names'}],
+    }
+
+    @report
+    def run(self, domains_path, **kwargs):
+        addresses = {}
+        for domain in read_entries(domains_path):
+            try:
+                addresses[domain] = socket.gethostbyname(domain)
+            except OSError:
+                addresses[domain] = "not found"
+        return Section("Domains"), Data(addresses)
+```
+
+Then start the server with this folder:
+
+```sh
+$ ./bots-scheduler run --jobs myjobs
+```
+
+*DNS - Domains resolution* is now in the list of job classes when adding a job. The server must be restarted after each change of a module.
 
 ## Job class template
 
-On the contrary of [NdScheduler](https://github.com/Nextdoor/ndscheduler), in this project, `ndscheduler.job.JobBase` can be subclassed as many times as needed without having each proxy class being captured as a usable job class. In other words, only leaf job classes in the inheritance tree are loaded.
+`JobBase` can be subclassed as many times as needed without having each proxy class being captured as a usable job class. In other words, only leaf job classes in the inheritance tree are loaded.
 
 The following snippet shows a job class template:
 
@@ -52,14 +92,14 @@ In this template, we notice:
 
 For the job information, note that:
 
-- `job_class_name` is displayed in the dropdown list when adding or modifying a job. Beware of name clashes as multiple classes can be defined at different locations, thus having a unique job class string (e.g. `shell.ShellCommand` and `myjob.ShellCommand`) while being displayed as the same name in the WUI.
-- `arguments` is a list of dictionaries, one per argument, with the `type` and `description` fields. These are displayed in the WUI as help when adding or modifying a job.
+- `job_class_name` is displayed in the dropdown list when adding or modifying a job. Beware of name clashes as multiple classes can be defined at different locations, thus having a unique job class string (e.g. `jobs.shell.ShellCommand` and `my-jobs-folder.myjob.ShellCommand`) while being displayed as the same name in the WUI.
+- `arguments` is a list of dictionaries, one per argument, with the `type` and `description` fields (see [*Arguments*](#arguments)). The descriptions are displayed in the WUI as help when adding or modifying a job.
 - `report_title` holds a static report title but can be omitted if the first return value of the `run` method is itself a title report object.
 - `enabled` is `True` by default for any job class. It can thus be omitted for enabled jobs but must be included for disabling one (e.g. `shell.RawShellCommand`).
 
 !!! note "Jobs visibility"
     
-    A job that has its `enabled` property set to `False` will not be visible at all in the WUI, that is, in the *Jobs* section but in the *Executions* and *Logs* sections as well.
+    A job that has its `enabled` property set to `False` is not visible at all in the WUI: neither in the *Jobs* section, nor in the *Reports* and *Logs* sections. It does not run anymore if it is already scheduled.
     
     <p align="center"><table><tbody><tr><td>
     <img src="img/shell-commands-enabled.png" alt="Shell commands enabled">
@@ -68,6 +108,27 @@ For the job information, note that:
     <img src="img/shell-commands-disabled.png" alt="Shell commands disabled">
     In this example, job executions and related audit logs will NOT be viewable.
     </td></tr></tbody></table></p>
+
+## Arguments
+
+The arguments of a job class are given to its `run` method in the same order. Their type sets how they are filled in:
+
+Type | Field in the WUI | Value given to `run`
+--- | --- | ---
+`string` | text | string
+`bool` | checkbox | `True` or `False`
+`range` | slider, tuned with the optional fields `min` (0), `max` (10) and `step` (1) of the argument | number
+`file` | list of the data files | absolute path to the file
+`list` | text in JSON, e.g. `["a", 1]` | list ; if it is the only argument of the job class, its items are the arguments
+
+A `string` with `'optional': True` can be left empty in the WUI. Put it last and give it a default value in `run`, e.g. for an API key that is not mandatory:
+
+```python
+'arguments': [{'type': 'file', 'description': 'Path to the list of domain names'},
+              {'type': 'string', 'description': 'API key', 'optional': True}],
+[...]
+def run(self, domains_path, api_key="", **kwargs):
+```
 
 ## Report objects
 
@@ -120,19 +181,24 @@ The robot getting the hosts formats them as a dictionary, suitable for use with 
 
 Defining a job class is one issue, writing robot classes in [PyBots](https://github.com/dhondta/python-pybots) is another. Of course, the `run` method can always contain machinery to perform complex network communication tasks, but [PyBots](https://github.com/dhondta/python-pybots) is aimed at standardizing the way robots are made and used through context managers. If you would like to get a new robot implemented for use in a Bots Scheduler job, please [submit an enhancement issue](https://github.com/dhondta/python-pybots/issues/new) or implement it yourself, preferably [sending a pull request](https://github.com/dhondta/python-pybots/pulls) for incrementing the library.
 
-The way robots from [PyBots](https://github.com/dhondta/python-pybots) can be used is particularly convenient for sparing lines of code in job class definitions. For instance, `nuclearleaks.NuclearLeaksJob`'s `run` method starts with:
+The way robots from [PyBots](https://github.com/dhondta/python-pybots) can be used is particularly convenient for sparing lines of code in job class definitions. For instance, this is the whole `run` method of `netlas.NetlasHostsCheckJob`:
 
 ```python
 @report
-def run(self, emails_domains_path, **kwargs):
-    with NuclearLeaksBot() as bot:
-        self._data = breaches_per_domain(bot, emails_domains_path)
-    [...]
+def run(self, hosts_path, api_key="", **kwargs):
+    with NetlasBot(api_key or None) as bot:
+        self._data = bot.hosts_from_list(*read_entries(hosts_path))
+        errors = bot.errors
+    return findings("Hosts found on Netlas", sort_hosts(self._data), errors)
 ```
 
-The whole work is done by the `NuclearLeaksBot` that exposes a very simple interface for getting its result. Setting `self._data` triggers the [email notifications](server.md#notifications) when it is not empty.
+The whole work is done by the `NetlasBot` that exposes a very simple interface for getting its result. Setting `self._data` triggers the [email notifications](server.md#notifications) when it is not empty. Setting `self._notify` to `True` or `False` overrides this.
 
-`botscheduler` also provides `read_entries(path)`, which returns the entries of a data file without its description, comments and empty lines.
+`botscheduler` also provides these functions:
+
+- `read_entries(path)` returns the entries of a data file without its description, comments and empty lines.
+- `sort_hosts(hosts)` sorts a dictionary by host: the IP addresses, then the names.
+- `findings(title, data, errors)` makes the report items for the data, or *Nothing found* if it is empty. If some items could not be checked, e.g. because of a rate limit, it also lists these errors, so that the report does not look complete.
 
 Another example is `shodan.ShodanHostsCheckJob` that calls `ShodanBot`, itself relying on `ShodanAPI` that implements the full API as of [this documentation](https://developer.shodan.io/api).
 

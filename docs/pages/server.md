@@ -30,16 +30,22 @@ Application's options are organized per component, as presented hereafter. You c
 
 ## Server
 
-The server can be run locally or not and its basic parameters, host IP address and port, are tunable. You can also tune the location where it searches for job classes. Note that this last parameter is a list, meaning that `--jobs` can be used multiple times to include multiple paths.
+The server can be run locally or not and its port is tunable. By default, the proxy listens on all the network interfaces. You can also tune the location where it searches for job classes. Note that this last parameter is a list, meaning that `--jobs` can be used multiple times to include multiple folders. These are given by name, not by path, and must be at the root of the project (see [*How to make a job*](howto.md#overview)).
 
 Option | Description | Default
 --- | --- | ---
 `--debug` | run the server in debug mode ; the proxy then only listens on `127.0.0.1` | 
 `-c`, `--no-venv-cache` | do not use the cache of Pip while setting up the virtual environment | 
-`-j`, `--jobs` | folder with jobs to be imported, in addition to `jobs` | `jobs`
+`-j`, `--jobs` | folder with jobs to be imported, in addition to `src/jobs` | `jobs`
 `-d`, `--data-dir` | folder with the data files to be used | `data`
 `-l`, `--local` | run the server locally, **without the authentication proxy** ; it then only listens on `127.0.0.1`, on *port+1* | 
 `-p`, `--port` | listening port of the proxy ; the scheduler listens on *port+1*, on `127.0.0.1` | `8888`
+
+For instance, for trying the application without authentication, at `http://localhost:8889`:
+
+```sh
+$ ./bots-scheduler run --local
+```
 
 ## Notifications
 
@@ -73,7 +79,7 @@ Option | Description | Default
 
 ## Backend database
 
-Thanks to [NdScheduler](https://github.com/Nextdoor/ndscheduler), 3 different classical backends can be selected: SQLite, MySQL and PostgreSQL. The table names can all be tuned for a better flexibility into a production DBMS.
+3 different classical backends can be selected: SQLite, MySQL and PostgreSQL. The table names can all be tuned for a better flexibility into a production DBMS.
 
 Option | Description | Default
 --- | --- | ---
@@ -116,7 +122,7 @@ Option | Description | Default
 
 ## Web server
 
-The Web server has only one option for tuning its number of workers.
+The Web server has only one option, for tuning the number of threads that process the requests. Running a job from the WUI uses one of them until its end.
 
 Option | Description | Default
 --- | --- | ---

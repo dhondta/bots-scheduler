@@ -3,9 +3,8 @@ import json
 import os
 import pytest
 import time
-from core.server import BotsSchedulerServer
-from ndscheduler import settings
-from ndscheduler.core.scheduler_manager import SchedulerManager
+from core import settings
+from core.server import Server
 from tornado.testing import AsyncHTTPTestCase
 from urllib.parse import quote
 
@@ -15,17 +14,21 @@ CRON = {'month': "*", 'day_of_week': "*", 'day': "*", 'hour': "*", 'minute': "0"
 
 class ServerTestCase(AsyncHTTPTestCase):
     def get_app(self):
-        SchedulerManager.instance = None
         with open(os.path.join(settings.DATA_BASE_DIR, "ips.txt"), 'w') as f:
             f.write("# IP addresses\n1.2.3.4\n5.6.7.8\n")
-        self.server = BotsSchedulerServer(SchedulerManager.get_instance())
-        self.server.start_scheduler()
+        self.server = Server()
+        self.server.start()
         return self.server.application
 
+    @property
+    def sched(self):
+        """ APScheduler's instance. """
+        return self.server.scheduler
+
     def tearDown(self):
-        for job in self.server.scheduler_manager.sched.get_jobs():
+        for job in self.sched.get_jobs():
             job.remove()
-        self.server.stop_scheduler()
+        self.io_loop.run_sync(self.server.stop)
         super().tearDown()
 
     def api(self, path, method="GET", body=None, code=200, headers=None):
@@ -64,8 +67,8 @@ class TestServer(ServerTestCase):
         assert b"jobs.shell" not in r.body and b"sample.Parent" not in r.body
 
     def test_static_files(self):
-        assert b"files-view" in self.fetch("/static/js/app.js").body  # redefined in this project
-        assert self.fetch("/static/js/vendor/require.js").code == 200  # from NdScheduler
+        assert b"files-view" in self.fetch("/static/js/app.js").body
+        assert self.fetch("/static/js/vendor/require.js").code == 200
         assert self.fetch("/static/unknown.js").code == 404
         for path in ["/static/../core/base.py", "/static/%2e%2e/core/base.py", "/static/%2e%2e/%2e%2e/job.py"]:
             assert self.fetch(path).code in [403, 404]
@@ -75,7 +78,6 @@ class TestServer(ServerTestCase):
         assert [j['job_id'] for j in self.api("jobs")['jobs']] == [jid]
         self.api("jobs/" + jid, "PUT", dict(CRON, name="new", job_class_string="tests.samples.sample.TokensJob",
                                             pub_args=["b", "c"], minute="*/5"))
-        self.wait_for(lambda: self.api("jobs/" + jid)['name'] == "new")
         job = self.api("jobs/" + jid)
         assert job['pub_args'] == ["b", "c"] and job['minute'] == "*/5"
         self.api("jobs/" + jid, "PATCH")
@@ -83,17 +85,43 @@ class TestServer(ServerTestCase):
         self.api("jobs/" + jid, "OPTIONS")
         assert self.api("jobs/" + jid)['next_run_time'] != ""
         self.api("jobs/" + jid, "DELETE")
-        self.wait_for(lambda: self.api("jobs")['jobs'] == [])
-        self.wait_for(lambda: {"modified", "paused", "resumed", "deleted"} & \
-                              {l['event'] for l in self.api("logs")['logs'] if l['job_id'] == jid} | {"added"})
+        assert self.api("jobs")['jobs'] == []
         assert {l['user'] for l in self.api("logs")['logs'] if l['job_id'] == jid} == {"alice"}
 
     def test_errors_do_not_hang(self):
         self.api("jobs/unknown", code=400)
         self.api("executions/unknown", code=400)
         self.api("executions/unknown", "POST", code=400)
-        self.api("logs?time_range_start=bad", code=500)
+        self.api("logs?time_range_start=bad", code=400)
         self.api("jobs", "POST", {'name': "x"}, 400)
+
+    def test_failed_changes_are_reported(self):
+        good = dict(CRON, name="x", job_class_string="tests.samples.sample.TokensJob", pub_args=["a"])
+        for method in ["DELETE", "PATCH", "OPTIONS"]:
+            assert self.api("jobs/unknown", method, code=400).reason == "Job not found"
+        assert self.api("jobs/unknown", "PUT", good, 400).reason == "Job not found"
+        jid = self.api("jobs", "POST", good, 201)['job_id']
+        job = self.api("jobs/" + jid)
+        for bad in [{'minute': "61"}, {'minute': "abc"}, {'minute': {}}, {'pub_args': "a"}, {'name': ""},
+                    {'job_class_string': "x"}, {'job_class_string': 1}]:
+            self.api("jobs", "POST", dict(good, **bad), 400)
+            self.api("jobs/" + jid, "PUT", dict(good, **bad), 400)
+        for body in [b"", b"{", b"[]"]:
+            self.api("jobs", "POST", body, 400)
+        # APScheduler accepts to change these
+        for param in [{'func': "os:system"}, {'args': ["id"]}, {'executor': "x"}]:
+            self.api("jobs/" + jid, "PUT", dict(good, **param), 400)
+        assert self.api("jobs") == {'jobs': [job]}
+        assert [l['event'] for l in self.api("logs")['logs'] if l['job_id'] == jid] == ["added"]
+
+    def test_paused_job_stays_paused_when_modified(self):
+        jid = self.add_job("tests.samples.sample.TokensJob", "a")
+        self.api("jobs/" + jid, "PATCH")
+        self.api("jobs/" + jid, "PUT", dict(CRON, name="<b>", job_class_string="tests.samples.sample.TokensJob"))
+        job = self.api("jobs/" + jid)
+        assert (job['name'], job['next_run_time'], job['pub_args']) == ("<b>", "", ["a"])
+        log = [l for l in self.api("logs")['logs'] if l['job_id'] == jid][0]
+        assert log['event'] == "modified" and "&lt;b&gt;" in log['description'] and "pub_args" not in log['description']
 
     def test_execution(self):
         e = self.execute("tests.samples.sample.EntriesJob", "ips.txt", "<é>")
@@ -108,14 +136,12 @@ class TestServer(ServerTestCase):
 
     def test_failed_execution(self):
         e = self.execute("tests.samples.sample.FailingJob", "ips.txt", "")
-        assert e['state'] == "failed" and "&lt;b&gt;failed" in e['result']
+        assert e['state'] == "failed" and "&lt;b&gt;failed" in e['result'] and "color:red" in e['result']
+        assert "color:red" not in self.execute("tests.samples.sample.TokensJob", "a")['result']
 
     def test_file_argument_outside_data_dir(self):
         for path in ["../test.db", "/etc/passwd"]:
-            # in this case, NdScheduler records the execution but does not return its identifier
-            jid = self.add_job("tests.samples.sample.EntriesJob", path, "")
-            self.api("executions/" + jid, "POST")
-            e = [x for x in self.api("executions")['executions'] if x['job']['job_id'] == jid][0]
+            e = self.execute("tests.samples.sample.EntriesJob", path, "")
             assert e['state'] == "scheduled error" and "Bad data file path" in e['result']
 
     def test_files(self):
@@ -159,6 +185,6 @@ class TestServer(ServerTestCase):
 
 @pytest.mark.parametrize("content", [b"\xff\xfe\n", b""])
 def test_metadata_of_any_file(tmp_path, content):
-    from core.files import get_file_metadata
+    from core.datastore import get_file_metadata
     (tmp_path / "f").write_bytes(content)
     assert get_file_metadata(str(tmp_path / "f")) == ("", int(content != b""))

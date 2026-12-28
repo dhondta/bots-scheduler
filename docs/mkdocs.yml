@@ -12,6 +12,7 @@ nav:
   - Server tuning: server.md
   - Available jobs: jobs.md
   - How to make a job: howto.md
+  - REST API: api.md
   - Contributing: contributing.md
 extra:
   generator: false
