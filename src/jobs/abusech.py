@@ -33,3 +33,29 @@ class AbuseCHJob(JobBase):
                     ('Confidence (%)', i.get('confidence_level')), ('First seen', i.get('first_seen')),
                 ]) for i in found['iocs']]
         return findings("Hosts linked to malware according to abuse.ch", hosts, errors)
+
+
+class AbuseCHFilesJob(JobBase):
+    info = {
+        'job_class_name': "abuse.ch - Malicious files check",
+        'notes':          "This will search URLhaus and ThreatFox for the hashes of files. You must specify an Auth-"
+                          "Key (free) and a file with a list of MD5 or SHA-256 hashes to check for.",
+        'arguments':      [{'type': 'string', 'description': 'abuse.ch Auth-Key'},
+                           {'type': 'file', 'description': 'Path to the list of MD5 or SHA-256 hashes'}],
+    }
+
+    @report
+    def run(self, auth_key, hashes_path, **kwargs):
+        def _check(value):
+            payload, iocs = bot.urlhaus.lookup.payload(value), bot.threatfox.hash(value)
+            if payload or iocs:
+                names = [payload.get('signature')] + [i.get('malware_printable') for i in iocs]
+                return OrderedDict([
+                    ('Malware', ", ".join(sorted({n for n in names if n})) or "Unknown"),
+                    ('Type', payload.get('file_type')), ('First seen', payload.get('firstseen')),
+                    ('Indicators', ", ".join(i['ioc'] for i in iocs if i.get('ioc'))),
+                ])
+        with AbuseCHBot(auth_key) as bot:
+            self._data = bot._bulk(_check, read_entries(hashes_path))
+            errors = bot.errors
+        return findings("Malicious files according to abuse.ch", self._data, errors)

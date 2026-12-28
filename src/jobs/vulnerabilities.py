@@ -1,11 +1,18 @@
 """Jobs to sort vulnerabilities by actual risk."""
 import re
 from botscheduler import *
-from pybots import VulnBot
+from datetime import datetime, timedelta, timezone
+from pybots import CVEDBAPI, KEVAPI, VulnBot
+from pybots.bots.security._common import BulkMixin
+from pybots.core.utils.api import APIError
 
 
 # a package with its exact version, optionally followed by extras, environment marker, options or comment
 PACKAGE = re.compile(r"^([^\s\[=<>!~;,]+)(?:\[[^\]]*\])?\s*==\s*([^\s=*,;\\]+)\s*(?:$|;|\\|--|#)")
+
+
+class _CVEDB(BulkMixin, CVEDBAPI):
+    pass
 
 
 def vulnerabilities_table(vulnerabilities, **columns):
@@ -77,3 +84,61 @@ class PackagesVulnerabilitiesJob(JobBase):
                                     for p, f in v['packages'].items())
         table = vulnerabilities_table(self._data, Packages=fixed)
         return findings("Vulnerable packages, the riskiest first", table, errors)
+
+
+class NewExploitedVulnerabilitiesJob(JobBase):
+    info = {
+        'job_class_name': "Vulnerabilities - Newly exploited in products",
+        'notes':          "This will list the vulnerabilities of the products of the provided file that were added to"
+                          " the catalog of the CISA (KEV) during the last days, i.e. that are now known to be "
+                          "exploited. The number of days should cover the time between two executions, e.g. 1 for a "
+                          "daily job.",
+        'arguments':      [{'type': 'file', 'description': 'Path to the list of vendors and products'},
+                           {'type': 'range', 'description': 'Number of days', 'min': 1, 'max': 365}],
+    }
+
+    @report
+    def run(self, products_path, days, **kwargs):
+        # each entry matches when all its words are in the name of the vendor or product, e.g. "cisco ios"
+        words = lambda s: set(re.findall(r"\w+", s.lower()))
+        products = [w for w in map(words, read_entries(products_path)) if w]
+        start = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d")
+        with KEVAPI() as api:
+            self._data = [v for v in api.catalog() if v['dateAdded'] >= start and
+                          any(p <= words(v['vendorProject'] + " " + v['product']) for p in products)]
+        return findings("Newly exploited vulnerabilities", [OrderedDict([
+            ('Vulnerability', v['cveID']), ('Added', v['dateAdded']), ('Vendor', v['vendorProject']),
+            ('Product', v['product']),
+            ('Used by ransomware', "Yes" if v.get('knownRansomwareCampaignUse') == "Known" else "Not known"),
+            ('Summary', v.get('shortDescription')), ('Required action', v.get('requiredAction')),
+        ]) for v in sorted(self._data, key=lambda v: v['dateAdded'], reverse=True)])
+
+
+class ProductsVulnerabilitiesJob(JobBase):
+    info = {
+        'job_class_name': "Vulnerabilities - Riskiest of products",
+        'notes':          "This will list the 20 vulnerabilities of each product of the provided file that are the "
+                          "most likely to be exploited, whatever the version, using CVEDB from Shodan. The products "
+                          "are named as in the CPE dictionary, e.g. nginx or http_server.",
+        'arguments':      [{'type': 'file', 'description': 'Path to the list of products'}],
+    }
+
+    @report
+    def run(self, products_path, **kwargs):
+        def _check(product):
+            try:
+                return api.product(product.strip().lower().replace(" ", "_"))
+            except APIError as e:
+                if e.code == 404:
+                    raise APIError("unknown product, or without vulnerability", 404)
+                raise
+        with _CVEDB() as api:
+            self._data = api._bulk(_check, read_entries(products_path))
+            errors = api.errors
+        products = OrderedDict()
+        for product, found in self._data.items():
+            products[product] = vulnerabilities_table([{
+                'id': v['cve_id'], 'exploited': v.get('kev'), 'ransomware': v.get('ransomware_campaign') == "Known",
+                'epss': v.get('epss'), 'cvss': v.get('cvss'), 'summary': v.get('summary'),
+            } for v in found])
+        return findings("Riskiest vulnerabilities of the products", products, errors)

@@ -6,16 +6,18 @@ import struct
 import sys
 import traceback
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
 from html import escape
+from http.client import HTTPException
 from ipaddress import ip_address
 from tinyscript.helpers import send_mail
 from tinyscript.report import *
 from tinyscript.report import __features__
 
 
-__all__ = ["JobBase", "OrderedDict", "escape", "findings", "ip2int", "read_entries", "report", "sort_hosts"] + \
-          __features__
+__all__ = ["JobBase", "OrderedDict", "check_each", "escape", "findings", "ip2int", "read_entries", "report",
+           "sort_hosts"] + __features__
 
 
 DEFAULTS = {
@@ -51,6 +53,24 @@ def sort_hosts(hosts):
         except ValueError:
             return 9, 0, item[0]
     return OrderedDict(sorted(hosts.items(), key=_key))
+
+
+def check_each(function, items, workers=10):
+    """ Apply a function to multiple items at the same time, continuing when it fails for some of them.
+
+    :param function: function to be applied to each item ; a network error or a ValueError is recorded for its item
+    :param items:    list of items
+    :param workers:  number of items handled at the same time
+    :return:         dictionary of the results by item, dictionary of the error messages by item
+    """
+    results, errors, items = OrderedDict(), OrderedDict(), list(OrderedDict.fromkeys(items))
+    with ThreadPoolExecutor(workers) as executor:
+        for item, future in [(i, executor.submit(function, i)) for i in items]:
+            try:
+                results[item] = future.result()
+            except (HTTPException, OSError, ValueError) as e:
+                errors[item] = str(e) or e.__class__.__name__
+    return results, errors
 
 
 def findings(title, data, errors=None):
