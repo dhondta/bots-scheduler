@@ -12,6 +12,22 @@ Please do **not** report vulnerabilities in public issues. See the [security pol
 
 Dependencies are monitored by Dependabot and audited with [pip-audit](https://github.com/pypa/pip-audit) by the `security` workflow (`.github/workflows/security.yml`), on every push and pull request to `master` and weekly.
 
+## Project layout
+
+Path | Content
+--- | ---
+`bots-scheduler` | launcher: options, virtual environment, start of the proxy and of the server
+`src/core` | server: settings, datastore, scheduler, request handlers, authentication proxy and base class of the jobs
+`src/jobs` | available jobs, one module per service
+`src/static` | Web interface (Backbone.js)
+`conf` | templates of the configuration files
+`data` | data files used by the jobs
+`tests` | tests, with sample jobs and a database created by version 1.3.0
+
+!!! warning "Function `core.scheduler.run_job`"
+    
+    The jobs stored in the databases refer to this function. APScheduler deletes the jobs that it cannot restore, hence do not move or rename it without migrating them (see `src/core/datastore.py`).
+
 ## Testing
 
 ```sh

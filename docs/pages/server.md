@@ -30,7 +30,7 @@ Application's options are organized per component, as presented hereafter. You c
 
 ## Server
 
-The server can be run locally or not and its basic parameters, host IP address and port, are tunable. You can also tune the location where it searches for job classes. Note that this last parameter is a list, meaning that `--jobs` can be used multiple times to include multiple paths.
+The server can be run locally or not and its basic parameters, host IP address and port, are tunable. You can also tune the location where it searches for job classes. Note that this last parameter is a list, meaning that `--jobs` can be used multiple times to include multiple folders. These are given by name, not by path, and must be at the root of the project (see [*How to make a job*](howto.md#overview)).
 
 Option | Description | Default
 --- | --- | ---

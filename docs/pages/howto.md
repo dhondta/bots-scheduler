@@ -10,13 +10,17 @@
 
 ## Overview
 
-The plugin architecture of this project relies on the jobs folder(s), configurable through the `--jobs` option of the *basic options* (see [the *Server tuning* section](server.md)). These jobs folders are Python packages to be imported by the main application. They are searched in the `src` folder, which holds the available jobs (`src/jobs`), then at the root of the project.
+The plugin architecture of this project relies on the jobs folder(s), configurable through the `--jobs` option of the *basic options* (see [the *Server tuning* section](server.md)). These jobs folders are Python packages to be imported by the main application. They are given by name, not by path, and searched in the `src` folder, which holds the available jobs (`src/jobs`), then at the root of the project. Put your own folders at the root.
 
 ```sh
 $ ./bots-scheduler run [...] --jobs my-jobs-folder --jobs my-other-jobs-folder
 ```
 
 A folder can contain job class definitions in Python modules that will be dynamically loaded.
+
+!!! warning "Moving or renaming a job class"
+    
+    The scheduled jobs refer to their class with its folder, module and name, e.g. `jobs.shell.ShellCommand`. If one of these changes, the scheduled jobs that use it are not displayed anymore and their executions fail.
 
 ## Job class template
 
@@ -52,7 +56,7 @@ In this template, we notice:
 
 For the job information, note that:
 
-- `job_class_name` is displayed in the dropdown list when adding or modifying a job. Beware of name clashes as multiple classes can be defined at different locations, thus having a unique job class string (e.g. `shell.ShellCommand` and `myjob.ShellCommand`) while being displayed as the same name in the WUI.
+- `job_class_name` is displayed in the dropdown list when adding or modifying a job. Beware of name clashes as multiple classes can be defined at different locations, thus having a unique job class string (e.g. `jobs.shell.ShellCommand` and `my-jobs-folder.myjob.ShellCommand`) while being displayed as the same name in the WUI.
 - `arguments` is a list of dictionaries, one per argument, with the `type` and `description` fields. These are displayed in the WUI as help when adding or modifying a job.
 - `report_title` holds a static report title but can be omitted if the first return value of the `run` method is itself a title report object.
 - `enabled` is `True` by default for any job class. It can thus be omitted for enabled jobs but must be included for disabling one (e.g. `shell.RawShellCommand`).

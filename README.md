@@ -9,6 +9,8 @@
 
 This application is a scheduling system, originally based on [Nextdoor Scheduler](https://github.com/Nextdoor/ndscheduler/), that uses jobs templated upon [PyBots](https://github.com/dhondta/python-pybots). It especially focuses on tasks derived from security-related Web services like Shodan or Censys. Additionally, it protects its Web server with an authentication proxy based on [mitmproxy](https://github.com/mitmproxy/mitmproxy/).
 
+It runs on Linux with Python 3.10 or later and stores its data with SQLite, MySQL or PostgreSQL:
+
 ```sh
 $ git clone https://github.com/dhondta/bots-scheduler.git
 $ cd bots-scheduler
@@ -17,6 +19,8 @@ $ ./bots-scheduler run
 ```
 
 Then browse to `https://localhost:8888`. The default credentials are in `.htpasswd`, created at the first run: **change them** before exposing the server (see [*Installation*](https://bots-scheduler.readthedocs.io/en/latest/install.html)).
+
+If you already use version 1.3 or older, read [*Upgrading*](https://bots-scheduler.readthedocs.io/en/latest/install.html#upgrading) first. For adding your own jobs, see [*How to make a job*](https://bots-scheduler.readthedocs.io/en/latest/howto.html).
 
 ## :sunglasses: Demonstrations
 
