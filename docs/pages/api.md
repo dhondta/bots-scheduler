@@ -15,6 +15,7 @@ Method | Endpoint | Description
 `GET` | `/executions/{execution_id}` | get an execution, with its report in the field `result`
 `POST` | `/executions/{job_id}` | run a job now, wait for its end and return its `execution_id`
 `GET` | `/files` | list the data files
+`GET` | `/files/{filename}` | get a data file, with its content
 `POST` | `/files` | add a data file, sent as the field `file` of a form
 `OPTIONS` | `/files/{filename}` | check that a data file exists
 `DELETE` | `/files/{filename}` | delete a data file
@@ -152,8 +153,12 @@ $ api -F "file=@ips.txt" $URL/files
 {"file": "ips.txt"}
 $ api $URL/files
 {"files": [{"filename": "ips.txt", "user": "my-username", "created_time": "2026-12-29T01:21:39.582532+00:00", "entries": 5, "description": "Public addresses of ACME"}]}
+$ api $URL/files/ips.txt
+{"filename": "ips.txt", "user": "my-username", "created_time": "2026-12-29T01:21:39.582532+00:00", "entries": 5, "description": "Public addresses of ACME", "size": 91, "content": "# Public addresses of ACME\n192.0.2.10\n...", "truncated": false}
 $ api -X DELETE $URL/files/ips.txt
 ```
+
+The size is in bytes. Only the first megabyte of a bigger file is returned, with `truncated` set to `true`. In the endpoints, the name of a file in a subfolder must be URL-encoded, e.g. `/files/customers%2Fips.txt`.
 
 Only text files with printable ASCII characters and the extension `.dat`, `.lst`, `.raw` or `.txt` are accepted. The content type of the file must be `text/plain` ; `curl` sets it for `.txt` files, otherwise use `-F "file=@ips.lst;type=text/plain"`. An existing file is not replaced: delete it first.
 

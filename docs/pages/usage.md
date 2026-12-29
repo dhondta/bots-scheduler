@@ -63,7 +63,11 @@ The column *Risk* gives the [risk score](jobs/risk.md#risk-score) of the finding
 
 <p align="center"><img src="img/ui_files.png" alt="List of the data files"></p>
 
-The data files are listed with their description and number of entries. For changing a file, delete it then add the new one with the same name: the jobs that use it do not have to be modified. See [*Data files*](jobs.md#data-files) for the format.
+The data files are listed with their description and number of entries. Click on a row for displaying the content of the file:
+
+<p align="center"><img src="img/ui_file-content.png" alt="Content of a data file"></p>
+
+Only the first megabyte of a bigger file is displayed. For changing a file, delete it then add the new one with the same name: the jobs that use it do not have to be modified. See [*Data files*](jobs.md#data-files) for the format.
 
 ## Logs
 

@@ -17,7 +17,7 @@ define(['backbone', 'vendor/moment-timezone-with-data'], function(backbone, mome
   'use strict';
   return Backbone.Model.extend({
     getFilenameHTMLString: function() {
-      return _.escape(this.get('filename'));
+      return '<a href="#" data-action="show-file">' + _.escape(this.get('filename')) + '</a>';
     },
     getCreatedAtString: function() {
       return moment(this.get('created_time')).local().format('MM/DD/YYYY HH:mm:ss Z');
@@ -27,6 +27,18 @@ define(['backbone', 'vendor/moment-timezone-with-data'], function(backbone, mome
     },
     getEntriesCount: function() {
       return this.get('entries');
+    },
+    getDetails: function() {
+      var entries = this.get('entries'), size = this.get('size'), details = [];
+      if (!_.isUndefined(entries)) {
+        details.push(entries + (entries === 1 ? ' entry' : ' entries'));
+      }
+      details.push(size < 1024 ? size + ' B' : size < 1048576 ? (size / 1024).toFixed(1) + ' KB' :
+                   (size / 1048576).toFixed(1) + ' MB');
+      if (this.get('created_time')) {
+        details.push('added on ' + this.getCreatedAtString() + (this.get('user') ? ' by ' + this.get('user') : ''));
+      }
+      return details.join(', ');
     },
     getDeleteIcon: function() {
       return '<span><a href="#" data-content="'+_.escape(encodeURIComponent(this.get('filename')))+

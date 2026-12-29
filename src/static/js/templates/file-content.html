@@ -1,0 +1,21 @@
+<div class="modal fade" id="file-content-modal" tabindex="-1" role="dialog"
+     aria-labelledby="file-content-label" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span aria-hidden="true">&times;</span><span class="sr-only">Close</span></button>
+                <h4 class="modal-title" id="file-content-label"></h4>
+            </div>
+            <div class="modal-body">
+                <p id="file-content-description"></p>
+                <p id="file-content-details" class="text-muted"></p>
+                <div class="alert alert-warning" id="file-content-truncated" role="alert">This file is too big, only its beginning is displayed.</div>
+                <pre id="file-content-box" class="file-content-box" tabindex="0"></pre>
+                <p id="file-content-empty" class="italic">This file is empty.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
