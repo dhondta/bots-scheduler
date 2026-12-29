@@ -30,7 +30,11 @@ Worst criticity | 1 finding | 2 findings | 5 findings | Maximum
 
 Hence, hundreds of minor findings never look like a critical one, and the score always tells how bad the worst finding is.
 
-The score is displayed at the end of each report, in the column *Risk* of the section *Reports* and by the [REST API](../api.md#executions). It is empty for the jobs that do not look for anything, e.g. shell commands, when the execution failed and for the executions that precede this feature.
+The score comes with a gauge, whose arrow points at the color of the worst criticity: gray (`info`), green (`low`), orange (`medium`), red (`high`) or dark red (`critical`).
+
+<p align="center"><img src="../img/ui_gauges.png" alt="Gauges"></p>
+
+It is displayed at the end of each report, in the column *Risk* of the section *Reports* (as a bar) and by the [REST API](../api.md#executions). It is empty for the jobs that do not look for anything, e.g. shell commands, when the execution failed and for the executions that precede this feature.
 
 ## Vulnerabilities
 
@@ -52,7 +56,7 @@ Those of [*InternetDB*](hosts.md#internetdb-hosts-open-ports-and-vulnerabilities
 It gathers the findings of all the jobs during the last days, whatever their frequency:
 
 - the overall risk score, computed from all these findings, and the score of the previous period
-- the score of each job
+- the score of each job, with a bar
 - the list of the findings, the most critical first (500 at most)
 - the incomplete checks, i.e. the jobs whose last execution failed or could not check some entries
 

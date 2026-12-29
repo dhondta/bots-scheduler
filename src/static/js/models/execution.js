@@ -84,8 +84,8 @@ define(['config',
       if (score === null || score === undefined) {
         return '';
       }
-      var styles = {info: 'success-color', low: 'scheduled-color', medium: 'running-color'};
-      return '<span class="' + (styles[criticity] || 'failed-color') + '" title="' + criticity + '">' + score + '</span>';
+      return '<span title="' + criticity + '">' + score + '<span class="risk-bar"><span class="risk-' + criticity +
+          '" style="width:' + Math.max(score, 4) + '%"></span></span></span>';
     },
 
     /**

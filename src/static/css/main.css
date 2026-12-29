@@ -176,3 +176,20 @@ body {
 .scheduled-error-color {color: #e74c3c;}
 .success-color         {color: #27ae60;}
 .sys-info-color        {color: #95a5a6;}
+
+/* Risk scores ; same colors as in the reports, see core.base.COLORS */
+.risk-bar {
+  display: block;
+  width: 60px;
+  height: 8px;
+  background-color: lightgray;
+}
+.risk-bar > span {
+  display: block;
+  height: 100%;
+}
+.risk-info     {background-color: gray;}
+.risk-low      {background-color: green;}
+.risk-medium   {background-color: orange;}
+.risk-high     {background-color: red;}
+.risk-critical {background-color: darkred;}

@@ -21,6 +21,23 @@ def test_risk_score(criticities, score, level):
     assert base.risk_score(criticities) == score and base.criticity(score) == level
 
 
+@pytest.mark.parametrize("score,level,color,position", [
+    (0, "info", "gray", 0), (1, "low", "green", 13), (24, "low", "green", 82), (25, "medium", "orange", 85),
+    (50, "high", "red", 157), (75, "critical", "darkred", 229), (100, "critical", "darkred", 298),
+])
+def test_gauge(score, level, color, position):
+    assert base.COLORS[level] == color
+    html = base.risk_gauge(score).html()
+    assert "<b>%d/100</b> (%s)" % (score, level) in html and "<br>" not in html
+    assert [html.count("bgcolor='%s'" % c) for c in ["gray", "green", "orange", "red", "darkred"]] == [1] * 5
+    # the arrow points at the right color
+    assert ("<td width='%d'" % (position - 6) in html) == (score > 0)
+    limits = {'info': (0, 12), 'low': (12, 84), 'medium': (84, 156), 'high': (156, 228), 'critical': (228, 300)}
+    assert score == 0 or limits[level][0] < position < limits[level][1]
+    bar = base.risk_bar(score)
+    assert "bgcolor='%s'" % color in bar and ("lightgray" in bar) == (score < 100)
+
+
 def test_criticity_of_job_classes():
     assert all(j['criticity'] in base.CRITICITIES for j in get_available_jobs())
     assert base.JobBase.meta_info()['criticity'] == "medium"
@@ -46,7 +63,7 @@ def run(function, **info):
 def test_default_findings():
     job, html = run(lambda self: base.findings("Title", {'a': "x", 'b': "y"}, {'c': "error"}), criticity="low")
     assert [f['title'] for f in job.findings] == ["a", "b"] and job.risk_score == 13 and job.unchecked == 1
-    assert "Risk score: 13/100 (low)" in html
+    assert "Risk score: <b>13/100</b> (low)" in html
     # data of the job, for a report made otherwise
     def _run(self):
         self._data = ["a"]
@@ -57,7 +74,7 @@ def test_default_findings():
         self._data, self._notify = ["a"], False
         return base.findings("Title", self._data)
     job, html = run(_run)
-    assert job.findings == [] and "Risk score: 0/100 (info)" in html
+    assert job.findings == [] and "Risk score: <b>0/100</b> (info)" in html
     # nothing to be scored
     job, html = run(lambda self: base.Section("Title"))
     assert job.findings is None and job.risk_score is None and "Risk score" not in html
@@ -140,7 +157,7 @@ class TestRiskReport(ServerTestCase):
                                 .values(created_time=now() - timedelta(days=days)))
         subject, html = self.report()
         # the last state of a finding prevails
-        assert subject == "Risk score: 1/100 (low)" and "previous period: 75/100 (critical)" in html
+        assert subject == "Risk score: 1/100 (low)" and "previous period: <b>75/100</b> (critical)" in html
         assert self.report(1)[0] == "Risk score: 1/100 (low)"
 
     def test_maximum(self):

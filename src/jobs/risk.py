@@ -1,6 +1,6 @@
 """A job to gather the findings of all the other jobs with an overall risk score."""
 from botscheduler import *
-from core.base import CRITICITIES
+from core.base import CRITICITIES, risk_bar, risk_gauge
 from core.scheduler import Scheduler
 from datetime import datetime, timedelta, timezone
 
@@ -26,6 +26,13 @@ def _score(merged):
 def _count(criticities):
     """ Count the findings by criticity, e.g. "2 critical, 1 low". """
     return ", ".join("%d %s" % (criticities.count(c), c) for c in reversed(CRITICITIES) if c in criticities) or "None"
+
+
+def _table(rows):
+    """ Make the table of the jobs ; Data would escape the HTML of the bars. """
+    return Text("<table border='1'><thead><tr><th>Job</th><th colspan='2'>Risk score</th><th>Findings</th></tr></thead>"
+                "<tbody>%s</tbody></table>" % "".join("<tr><td>%s</td><td>%d</td><td>%s</td><td>%s</td></tr>" % (
+                    escape(name), score, risk_bar(score), count) for score, name, count in rows), tag="div")
 
 
 class RiskReportJob(JobBase):
@@ -56,18 +63,17 @@ class RiskReportJob(JobBase):
         self._notify = True  # also without finding, so that a missing email means that there is a problem
         # the first item is the subject of the email
         summary = "Risk score: %d/100 (%s)" % (score, criticity(score))
-        items = [Section(summary), Text("%s, from %s to %s." % (summary, day(start), day(end))),
+        items = [Section(summary), risk_gauge(score, suffix=", from %s to %s" % (day(start), day(end))),
                  Text("Findings: %s." % _count([f['criticity'] for f in merged.values()]).lower())]
         if previous:
             before = _score(_merge(previous, jobs))
-            items.append(Text("Score of the previous period: %d/100 (%s)." % (before, criticity(before))))
+            items.append(risk_gauge(before, "Score of the previous period"))
         if not risks:
             items.append(Text("No job looked for findings during this period."))
             items[-1]._style = {'color': "red"}  # not given as an argument, see JobBase.get_failed_result
         else:
-            items.extend([Section("Risk by job"), Data([OrderedDict([
-                ('Job', jobs[job_id]), ('Risk score', risk_score(criticities)), ('Findings', _count(criticities)),
-            ]) for job_id, criticities in sorted(by_job.items(), key=lambda x: (-risk_score(x[1]), jobs[x[0]]))])])
+            rows = [(risk_score(criticities), jobs[i], _count(criticities)) for i, criticities in by_job.items()]
+            items.extend([Section("Risk by job"), _table(sorted(rows, key=lambda r: (-r[0], r[1])))])
         if merged:
             rows = sorted(merged.items(), key=lambda x: (-levels.index(x[1]['criticity']), jobs[x[0][0]], x[0][1]))
             items.extend([Section("Findings, the most critical first"), Data([OrderedDict([

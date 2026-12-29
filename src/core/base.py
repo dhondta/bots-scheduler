@@ -24,6 +24,7 @@ __all__ = ["JobBase", "OrderedDict", "check_each", "criticity", "escape", "findi
 # levels of criticity, with the range of the risk scores for each of them
 CRITICITIES = OrderedDict([("info", (0, 0)), ("low", (1, 24)), ("medium", (25, 49)), ("high", (50, 74)),
                            ("critical", (75, 100))])
+COLORS = {'info': "gray", 'low': "green", 'medium': "orange", 'high': "red", 'critical': "darkred"}
 
 
 DEFAULTS = {
@@ -97,6 +98,36 @@ def risk_score(criticities):
 def criticity(score):
     """ Get the criticity that corresponds to a risk score. """
     return next(c for c, (_, highest) in CRITICITIES.items() if score <= highest)
+
+
+def _cells(*cells):
+    """ Make a table with a single row of colored cells. The gauges are made of tables with inline styles, as most of the
+         email clients do not display SVG images and ignore style sheets.
+
+    :param cells: tuples with a width in pixels, a color (or None) and a content
+    """
+    style = "border:0;padding:0;height:10px;line-height:10px;font-size:10px;text-align:center;width:%dpx"
+    return "<table cellspacing='0' cellpadding='0' border='0' style='border:0;border-collapse:collapse;width:%dpx'>" \
+           "<tr>%s</tr></table>" % (sum(c[0] for c in cells), "".join("<td width='%d'%s style='%s'>%s</td>" % (
+               width, " bgcolor='%s'" % color if color else "", (style + (";background-color:" + color if color else ""))
+               % width, content or "&nbsp;") for width, color, content in cells if width > 0))
+
+
+def risk_gauge(score, label="Risk score", suffix=""):
+    """ Make a report item with a risk score and a gauge, where an arrow points at the color of its criticity. """
+    level, widths = criticity(score), {c: 72 if c != "info" else 12 for c in CRITICITIES}
+    lowest, highest = CRITICITIES[level]
+    position = sum(widths[c] for c in list(CRITICITIES)[:list(CRITICITIES).index(level)])
+    position += int(widths[level] * (score - lowest + .5) / (highest - lowest + 1))
+    return Text("%s: <b>%d/100</b> (%s)%s" % (label, score, level, suffix) +
+                _cells((position - 6, None, ""), (12, None, "&#9660;")) +
+                _cells(*((width, COLORS[c], "") for c, width in widths.items())), tag="div")
+
+
+def risk_bar(score):
+    """ Make a small bar filled according to a risk score, with the color of its criticity. """
+    filled = max(score, 4)  # still visible when the score is 0
+    return _cells((filled, COLORS[criticity(score)], ""), (100 - filled, "lightgray", ""))
 
 
 def _nested(value):
@@ -214,7 +245,7 @@ def report(f):
         if title:
             items.insert(0, Section(title))
         if self.findings is not None:
-            items.append(Text("Risk score: %d/100 (%s)" % (self.risk_score, criticity(self.risk_score))))
+            items.append(risk_gauge(self.risk_score))
         # trigger email notification based on an explicit flag or on non-empty data set as an attribute to the job
         if getattr(self, "_notify", len(getattr(self, "_data", [])) > 0):
             for profile in MAIL_PROFILES:

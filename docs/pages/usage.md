@@ -55,7 +55,7 @@ State | Meaning
 `failed` | stopped by an error, displayed as the report
 `scheduled error` | could not start, e.g. because its class or its data file does not exist anymore
 
-The column *Risk* gives the [risk score](jobs/risk.md#risk-score) of the findings, from 0 to 100. It is empty for the jobs that do not look for anything. For the overall score, add a job [*Risk report*](jobs/risk.md#the-report).
+The column *Risk* gives the [risk score](jobs/risk.md#risk-score) of the findings, from 0 to 100, with a bar of the color of the worst criticity. It is empty for the jobs that do not look for anything. For the overall score, add a job [*Risk report*](jobs/risk.md#the-report).
 
 ## Files
 
