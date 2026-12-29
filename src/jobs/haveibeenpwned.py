@@ -88,6 +88,10 @@ class NewBreachesJob(JobBase):
         start = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
         with HaveIBeenPwnedBot() as bot:
             self._data = [b for b in bot.breaches() if b['AddedDate'] >= start]
+        for b in sorted(self._data, key=lambda b: b['AddedDate'], reverse=True):
+            ours = organization.owns(b['Domain'])
+            self.add_finding(b['Title'], "critical" if ours else None, "%sDomain: %s, Breach date: %s, Data: %s" % (
+                "Your organization, " if ours else "", b['Domain'], b['BreachDate'], ", ".join(b['DataClasses'])))
         return findings("New breaches on HaveIBeenPwned?", [OrderedDict([
             ('Breach', b['Title']), ('Domain', b['Domain']), ('Breach date', b['BreachDate']),
             ('Added', b['AddedDate'].split("T")[0]), ('Accounts', b['PwnCount']),

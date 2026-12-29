@@ -1,0 +1,13 @@
+# Profile of your organization, for putting the results of the jobs in context. All the fields are optional ; those with
+# multiple values are separated by commas. It is only used by this application, i.e. never sent to the queried services.
+[organization]
+name      =
+# other names, brands or subsidiaries
+aliases   =
+# domains without www, e.g. example.com, example.org
+domains   =
+# agriculture, education, energy, financial-services, government, healthcare, hospitality, manufacturing,
+# professional-services, retail, technology, transportation
+sectors   =
+# codes of 2 letters, e.g. BE, FR
+countries =

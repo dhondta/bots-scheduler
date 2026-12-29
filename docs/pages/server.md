@@ -55,6 +55,52 @@ $ ./bots-scheduler run --jobs myjobs --data-dir /srv/data  # own jobs and anothe
 $ ./bots-scheduler run --timezone Europe/Brussels         # schedules in local time
 ```
 
+## Organization
+
+A profile of your organization puts the results of the jobs in context. It is set in `conf/organization.ini`, created at the first run. All the fields are optional ; those with several values are separated by commas:
+
+Field | Description | Effect
+--- | --- | ---
+`name` | name of the organization | title of the [risk reports](jobs/risk.md#the-report) and subject of their emails ; your organization is recognized among the victims of ransomware
+`aliases` | other names, brands or subsidiaries | same for the victims of ransomware
+`domains` | domains, without `www` | your domains are recognized among the new breaches and the victims of ransomware, and left out of the lookalike domains
+`sectors` | sectors of activity, see below | the victims of ransomware with the same sector are highlighted ; needed by the job [*New victims of your sector*](jobs/threats.md#ransomwarelive-new-victims-of-your-sector)
+`countries` | codes of 2 letters | the victims of ransomware with the same sector **and** country get a higher criticity
+
+For instance:
+
+```ini
+[organization]
+name      = ACME
+aliases   = ACME Hospitals, Acmesoft
+domains   = example.com, example.org
+sectors   = healthcare, technology
+countries = BE, FR
+```
+
+Sector | Name on Ransomware.live
+--- | ---
+`agriculture` | Agriculture and Food Production
+`education` | Education
+`energy` | Energy & Utilities
+`financial-services` | Financial Services
+`government` | Government & Defense
+`healthcare` | Healthcare
+`hospitality` | Hospitality
+`manufacturing` | Manufacturing
+`professional-services` | Professional Services
+`retail` | Retail & E-Commerce
+`technology` | Technology
+`transportation` | Transportation
+
+Restart the server after a change. It does not start if a value is not valid, and tells which one. Another file can be given with `--organization`, e.g. for several servers.
+
+!!! note "Privacy"
+    
+    The profile is only compared with the results on the server. It is never sent to the services queried by the jobs, but the reports and the emails show it to their readers.
+    
+    Choose names that are specific enough: a victim is considered as yours when its name contains one of them as whole words.
+
 ## Notifications
 
 The scheduler can be tuned to send email notifications when a job finds something or fails, and periodic [risk reports](jobs/risk.md#the-report). You can tune this by specifying an SMTP configuration in the INI format and one or more SMTP profiles, as defined in the SMTP configuration. These profiles are the section titles of the INI configuration.

@@ -222,6 +222,14 @@ In the lists of organizations, an entry is the name or the domain of an organiza
     
     The free API is not for corporate or business use.
 
+When the [profile of your organization](../server.md#organization) is set, the reports have a column *Relevance* that raises the criticity of the victim, if it is lower:
+
+Relevance | Criticity | When
+--- | --- | ---
+Your organization | critical | the name or the domain is yours
+Same sector and country | medium | one of your sectors and one of your countries
+Same sector | low | one of your sectors
+
 ### Ransomware.live - Recent victims check
 
 It searches for organizations, e.g. your suppliers, among the last 100 victims. This covers a few days only, hence it should run at least once a day.
@@ -260,9 +268,9 @@ example.org
     
     **acme**
     
-    Victim | Domain | Group | Country | Attack date | Discovered | Details
-    --- | --- | --- | --- | --- | --- | ---
-    ACME Corp | acme.example | examplegroup | BE | 2026-12-26 | 2026-12-27 | https://www.ransomware.live/id/example
+    Victim | Domain | Group | Sector | Country | Attack date | Discovered | Details
+    --- | --- | --- | --- | --- | --- | --- | ---
+    ACME Corp | acme.example | examplegroup | Healthcare | BE | 2026-12-26 | 2026-12-27 | https://www.ransomware.live/id/example
     
 
 **Good to know**: These are the claims of criminals, sometimes false: contact the organization before drawing conclusions.
@@ -304,8 +312,8 @@ acme
     
     **acme**
     
-    Victim | Domain | Group | Country | Attack date | Discovered | Details
-    --- | --- | --- | --- | --- | --- | ---
+    Victim | Domain | Group | Sector | Country | Attack date | Discovered | Details
+    --- | --- | --- | --- | --- | --- | --- | ---
     ACME Corp | acme.example | examplegroup | BE | 2023-04-02 | 2023-04-03 | https://www.ransomware.live/id/example
     
 
@@ -318,7 +326,7 @@ Argument | Type | Example
 Country code, e.g. BE | text | `BE`
 Number of days | number, from 1 to 90 | `1`
 
-**Criticity**: info.
+**Criticity**: info ; higher according to the [profile of your organization](#ransomwarelive).
 
 **Notification**: when something is found.
 
@@ -338,9 +346,44 @@ Number of days | number, from 1 to 90 | `1`
     
     **New victims on Ransomware.live**
     
-    Victim | Domain | Group | Country | Attack date | Discovered | Details
-    --- | --- | --- | --- | --- | --- | ---
-    Example Hospital | hospital.example | examplegroup | BE | 2026-12-27 | 2026-12-28 | Claimed 120 GB of data
+    Victim | Domain | Group | Sector | Country | Attack date | Discovered | Details
+    --- | --- | --- | --- | --- | --- | --- | ---
+    Example Hospital | hospital.example | examplegroup | Healthcare | BE | 2026-12-27 | 2026-12-28 | Claimed 120 GB of data
+
+### Ransomware.live - New victims of your sector
+
+It lists the victims with the same sector of activity as your organization, whatever their country, discovered during the last days. The sectors must be set in the [profile of your organization](../server.md#organization), otherwise the job fails. It needs no data file.
+
+The service only provides the last 100 victims, i.e. a few days: prefer a daily job. The report tells when these do not cover the whole period.
+
+Argument | Type | Example
+--- | --- | ---
+Number of days | number, from 1 to 7 | `1`
+
+**Criticity**: low ; higher according to the [profile of your organization](#ransomwarelive).
+
+**Notification**: when something is found.
+
+??? example "Add it with the REST API"
+    
+    ```json
+    {
+        "name": "Ransomware.live - New victims of your sector",
+        "job_class_string": "jobs.ransomwarelive.RansomwareSectorJob",
+        "pub_args": [1],
+        "hour": "8",
+        "minute": "55"
+    }
+    ```
+
+??? example "Sample report"
+    
+    **New victims in the sector: Healthcare**
+    
+    Victim | Relevance | Domain | Group | Sector | Country | Attack date | Discovered | Details
+    --- | --- | --- | --- | --- | --- | --- | --- | ---
+    Example Hospital | Same sector and country | hospital.example | examplegroup | Healthcare | BE | 2026-12-27 | 2026-12-28 | Claimed 120 GB of data
+    Example Clinic | Same sector | clinic.example | examplegroup | Healthcare | US | 2026-12-26 | 2026-12-28 | Claimed 40 GB of data
 
 ## VirusTotal
 

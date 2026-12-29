@@ -179,6 +179,22 @@ class OurHeadersJob(SecurityHeadersJob):
     info = dict(SecurityHeadersJob.info, criticity="medium")
 ```
 
+## Profile of the organization
+
+`organization`, provided by `botscheduler`, holds the [profile set by the administrator](server.md#organization), for telling what concerns it. All its attributes can be empty:
+
+Attribute or method | Description
+--- | ---
+`name`, `aliases`, `domains`, `sectors`, `countries` | values of the profile ; all are lists, except the name
+`owns(domain)` | whether a domain, or one of its parent domains, is in `domains`
+`is_named(text)` | whether a text contains the name or an alias, as whole words
+`in_sector(sector)`, `in_country(code)` | whether it is one of its sectors or countries
+
+```python
+for domain in found:
+    self.add_finding(domain, "critical" if organization.owns(domain) else None)
+```
+
 ## Report objects
 
 As mentioned before, report objects can be used to tune report's layout to be displayed for an execution in the WUI. The following screenshot shows where a report is generated and how it looks like.

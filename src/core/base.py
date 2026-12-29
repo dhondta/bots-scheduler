@@ -8,16 +8,18 @@ import traceback
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
-from html import escape
+from html import escape, unescape
 from http.client import HTTPException
 from ipaddress import ip_address
 from tinyscript.helpers import send_mail
 from tinyscript.report import *
 from tinyscript.report import __features__
 
+from .organization import Organization
 
-__all__ = ["JobBase", "OrderedDict", "check_each", "criticity", "escape", "findings", "ip2int", "read_entries",
-           "report", "risk_score", "sort_hosts"] + __features__
+
+__all__ = ["JobBase", "OrderedDict", "check_each", "criticity", "escape", "findings", "ip2int", "organization",
+           "read_entries", "report", "risk_score", "sort_hosts"] + __features__
 
 
 # levels of criticity, with the range of the risk scores for each of them
@@ -36,6 +38,8 @@ DEFAULTS = {
     'criticity':         "medium",
     'enabled':           True,
 }
+# profile set by the launcher
+organization = Organization()
 MAIL_CONFIG = None
 MAIL_PROFILES = []
 
@@ -216,7 +220,8 @@ def email(profile, items):
     except configparser.NoOptionError:
         pass
     try:
-        send_mail(c.get(profile, "from"), c.get(profile, "to"), items[0]._data, Report(*items[1:]).html(), **kwargs)
+        send_mail(c.get(profile, "from"), c.get(profile, "to"), unescape(items[0]._data), Report(*items[1:]).html(),
+                  **kwargs)
     except Exception as e:
         logger.error("Could not send email with profile '%s' (%s)" % (profile, str(e)))
 
@@ -225,7 +230,7 @@ def email_failure(name, error):
     """ Send a notification email for a job that failed. The traceback is only available in the report. """
     for profile in MAIL_PROFILES:
         try:
-            email(profile, [Section("Failed job: " + " ".join(name.split())),  # a subject cannot have multiple lines
+            email(profile, [Section(escape("Failed job: " + " ".join(name.split()))),  # subject, on a single line
                             Section("Failed job: " + escape(name)),
                             Text(escape("%s: %s" % (error.__class__.__name__, error))),
                             Text("See the Reports section of the Web interface for the details.")])

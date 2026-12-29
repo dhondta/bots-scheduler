@@ -110,6 +110,10 @@ failure | a job failed | *Failed job:* and its name
 
 Each job gives a [criticity](jobs/risk.md#criticity) to its findings, from which a risk score from 0 to 100 is computed. Add the job [*Risk report*](jobs/risk.md#risk-report-score-and-findings-of-all-the-jobs) for getting the overall score and all the findings by email every day, week or month.
 
+## Your organization
+
+Set the [profile of your organization](server.md#organization) (name, domains, sectors, countries) for highlighting what concerns it in the results, e.g. a ransomware attack in your sector.
+
 ## API keys
 
 Many services require a key, given as an argument of the job. The table below tells which ones, and the page of each job tells where to get it.
@@ -147,7 +151,7 @@ Job | Class | Criticity | Key
 [DeHashed - Leaked accounts of domains check](jobs/leaks.md#dehashed-leaked-accounts-of-domains-check) | `dehashed.DeHashedDomainsJob` | high | yes
 [Have I Been Pwned? - Breached domains check](jobs/leaks.md#have-i-been-pwned-breached-domains-check) | `haveibeenpwned.HaveIBeenPwnedJob` | medium | no
 [Have I Been Pwned? - Pwned passwords check](jobs/leaks.md#have-i-been-pwned-pwned-passwords-check) | `haveibeenpwned.PwnedPasswordsJob` | high | no
-[Have I Been Pwned? - New breaches](jobs/leaks.md#have-i-been-pwned-new-breaches) | `haveibeenpwned.NewBreachesJob` | info | no
+[Have I Been Pwned? - New breaches](jobs/leaks.md#have-i-been-pwned-new-breaches) | `haveibeenpwned.NewBreachesJob` | info * | no
 [Have I Been Pwned? - Breached accounts check](jobs/leaks.md#have-i-been-pwned-breached-accounts-check) | `haveibeenpwned.PwnedAccountsJob` | high | yes
 [Hunter - Public email addresses of domains](jobs/leaks.md#hunter-public-email-addresses-of-domains) | `hunter.HunterEmailsJob` | info | yes
 [Intelligence X - New leaks and pastes check](jobs/leaks.md#intelligence-x-new-leaks-and-pastes-check) | `intelx.IntelXDocumentsJob` | medium | yes
@@ -156,9 +160,10 @@ Job | Class | Criticity | Key
 [abuse.ch - Malicious files check](jobs/threats.md#abusech-malicious-files-check) | `abusech.AbuseCHFilesJob` | high | yes
 [GreyNoise - Hosts scanning the Internet check](jobs/threats.md#greynoise-hosts-scanning-the-internet-check) | `greynoise.GreyNoiseJob` | high | optional key
 [Pulsedive - Risky hosts and URLs check](jobs/threats.md#pulsedive-risky-hosts-and-urls-check) | `pulsedive.PulsediveJob` | medium * | optional key
-[Ransomware.live - Recent victims check](jobs/threats.md#ransomwarelive-recent-victims-check) | `ransomwarelive.RansomwareRecentVictimsJob` | high | no
-[Ransomware.live - All victims search](jobs/threats.md#ransomwarelive-all-victims-search) | `ransomwarelive.RansomwareVictimsJob` | medium | no
-[Ransomware.live - New victims of a country](jobs/threats.md#ransomwarelive-new-victims-of-a-country) | `ransomwarelive.RansomwareCountryJob` | info | no
+[Ransomware.live - Recent victims check](jobs/threats.md#ransomwarelive-recent-victims-check) | `ransomwarelive.RansomwareRecentVictimsJob` | high * | no
+[Ransomware.live - All victims search](jobs/threats.md#ransomwarelive-all-victims-search) | `ransomwarelive.RansomwareVictimsJob` | medium * | no
+[Ransomware.live - New victims of a country](jobs/threats.md#ransomwarelive-new-victims-of-a-country) | `ransomwarelive.RansomwareCountryJob` | info * | no
+[Ransomware.live - New victims of your sector](jobs/threats.md#ransomwarelive-new-victims-of-your-sector) | `ransomwarelive.RansomwareSectorJob` | low * | no
 [VirusTotal - Malicious URLs of hosts check](jobs/threats.md#virustotal-malicious-urls-of-hosts-check) | `virustotal.VirusTotalHostsJob` | high | yes
 [VirusTotal - Malicious files check](jobs/threats.md#virustotal-malicious-files-check) | `virustotal.VirusTotalFilesJob` | high | yes
 [Vulnerabilities - Sort by actual risk](jobs/vulnerabilities.md#vulnerabilities-sort-by-actual-risk) | `vulnerabilities.VulnerabilitiesJob` | medium * | optional key

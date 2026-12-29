@@ -63,6 +63,8 @@ class RiskReportJob(JobBase):
         self._notify = True  # also without finding, so that a missing email means that there is a problem
         # the first item is the subject of the email
         summary = "Risk score: %d/100 (%s)" % (score, criticity(score))
+        if organization.name:
+            summary = "%s - %s" % (escape(organization.name), summary)
         items = [Section(summary), risk_gauge(score, suffix=", from %s to %s" % (day(start), day(end))),
                  Text("Findings: %s." % _count([f['criticity'] for f in merged.values()]).lower())]
         if previous:
