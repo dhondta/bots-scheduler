@@ -33,6 +33,7 @@ define(['utils', 'config', 'text!edit-job-modal', 'text!job-class-notes', 'text!
   return Backbone.View.extend({
     initialize: function() {
       $('body').append(EditJobModalHtml);
+      $('.server-timezone').text($('body').data('timezone'));
       this.bindEditJobConfirmClickEvent();
       this.bindDeleteJobConfirmClickEvent();
       this.bindModalPopupEvent();

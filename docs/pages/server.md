@@ -105,7 +105,7 @@ $ ./bots-scheduler run --smtp-profile security-team
 
 With several profiles, e.g. `--smtp-profile security-team managers`, each one gets the reports of all the jobs.
 
-A report is sent when the job found something (see [*Notifications*](jobs.md#notifications) for the details). To try it, run the job [*New breaches*](jobs/leaks.md#have-i-been-pwned-new-breaches) with 90 days: it needs no data file and always finds something. If nothing is received, look for *Could not send email* in the output of the server.
+A report is sent when the job found something, and a short message when it failed (see [*Notifications*](jobs.md#notifications) for the details). To try it, run the job [*New breaches*](jobs/leaks.md#have-i-been-pwned-new-breaches) with 90 days: it needs no data file and always finds something. If nothing is received, look for *Could not send email* in the output of the server.
 
 ## Backend database
 

@@ -179,7 +179,7 @@ print(len(list(folder.iterdir())), "reports")
 
 ### List the jobs that fail
 
-No email is sent when a job fails, e.g. because its API key is not valid anymore. `failures.py` can be run by Cron on another machine, as it only prints something, hence sends an email, when there is a problem:
+The server sends an [email](jobs.md#notifications) each time that a job fails, if a profile is selected. Without it, `failures.py` lists the failures of the last 24 hours. It only prints something when there is a problem, hence it can also be run by a monitoring tool or by Cron:
 
 ```python
 from scheduler import call

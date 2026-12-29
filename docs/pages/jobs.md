@@ -96,7 +96,7 @@ Error | Usual reason
 
 When the [emails are set up](server.md#notifications), a job sends its report **if it found something**. Some jobs only do it when there is a problem, as indicated in their description.
 
-No email is sent when a job fails: have a look at the *Reports* section from time to time, or use [this script](examples.md#list-the-jobs-that-fail).
+An email is also sent each time that a job fails, e.g. because its API key is not valid anymore, with the reason. The details are in the *Reports* section.
 
 ## API keys
 

@@ -32,6 +32,7 @@ define(['utils', 'config', 'text!add-job-modal', 'text!job-class-notes', 'text!j
   return Backbone.View.extend({
     initialize: function() {
       $('body').append(AddJobModalHtml);
+      $('.server-timezone').text($('body').data('timezone'));
       this.bindAddJobConfirmClickEvent();
       var jobsMetaInfo = $.parseJSON($('#jobs-meta-info').html());
       var data = [];

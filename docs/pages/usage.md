@@ -29,7 +29,7 @@ In the *Files* section, select it with *Choose File*, then click on *Add File*.
 
 !!! note "Timezone"
     
-    The schedule is in the [timezone of the server](server.md#scheduler), even if the interface displays *(UTC)* next to it. The column *Next Run* shows the actual time, both in this timezone and in UTC.
+    The schedule is in the [timezone of the server](server.md#scheduler), displayed in the form and above the list. The column *Next Run* shows the actual time, both in the timezone of your browser and in UTC.
 
 **3. Try it at once.** Click on *Custom Run* next to the job, then confirm.
 

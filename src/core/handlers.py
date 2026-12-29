@@ -45,7 +45,8 @@ class BaseHandler(RequestHandler):
 
 class IndexHandler(BaseHandler):
     def get(self):
-        self.render("index.html", jobs_meta_info=json.dumps(get_available_jobs()))
+        self.render("index.html", jobs_meta_info=json.dumps(get_available_jobs()),
+                    timezone=str(self.scheduler.timezone))
 
 
 class JobsHandler(BaseHandler):

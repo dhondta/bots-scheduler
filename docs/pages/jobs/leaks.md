@@ -82,7 +82,7 @@ adobe.com
 john.doe@example.com
 ```
 
-**Notification**: at each execution, as all the domains are listed, even without breach.
+**Notification**: when something is found.
 
 ??? example "Add it with the REST API"
     
@@ -104,7 +104,6 @@ john.doe@example.com
     Entry | Breach | Description | Breach date | Date added to HIBP | Compromised accounts | Compromised data | Flags
     --- | --- | --- | --- | --- | --- | --- | ---
     adobe.com | Adobe | In October 2013, 153 million Adobe accounts were breached [...] | 2013-10-04 | 2013-12-04 | 152445165 | Email addresses, Password hints, Passwords, Usernames | Verified
-    example.com | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp;
 
 ### Have I Been Pwned? - Pwned passwords check
 
