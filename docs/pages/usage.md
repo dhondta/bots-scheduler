@@ -33,9 +33,11 @@ In the *Files* section, select it with *Choose File*, then click on *Add File*.
 
 **3. Try it at once.** Click on *Custom Run* next to the job, then confirm.
 
-**4. Read the report.** In the *Reports* section, click on the green icon at the end of the row:
+**4. Read the report.** In the *Reports* section, click on the green icon at the end of the row. The gauge at the end of the report shows the [risk score](jobs/risk.md#risk-score):
 
 <p align="center"><img src="img/ui_report.png" alt="Report of a job"></p>
+
+**5. Get a summary by email.** Once you have some jobs, add another one with the class *Risk report - Score and findings of all the jobs*, 7 days, and `mon` as the day of the week: it gathers the findings of all the jobs every Monday (see [*Risk score and report*](jobs/risk.md#the-report)). The [emails must be set up](server.md#notifications) first.
 
 ## Jobs
 

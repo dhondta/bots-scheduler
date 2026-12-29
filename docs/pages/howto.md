@@ -164,6 +164,7 @@ class DiskJob(JobBase):
 ```
 
 - Keep the same title for the same finding, as the risk report uses it for merging the executions. Put what changes in the details, e.g. a number of days.
+- Call it for each problem only: what is fine must not be a finding.
 - Do not put secrets in it, as the findings are stored in the database and sent by email.
 - `None` is the criticity of the job class.
 
@@ -231,7 +232,7 @@ These modules can be put as is in a [folder of jobs](#overview), e.g. `myjobs`.
 
 ### Check several items at the same time
 
-`check_each` runs a function on 10 items at a time. When it raises an `OSError` or a `ValueError`, the item is listed in *Could not be checked*. This job checks that some TCP ports are open and only sends a notification when one is closed:
+`check_each` runs a function on 10 items at a time. When it raises an `OSError` or a `ValueError`, the item is listed in *Could not be checked*. This job checks that some TCP ports are open and only sends a notification when one is closed. As the report also lists the open ones, `add_finding` tells which ones count for the [risk score](#criticity):
 
 ```python
 """A job to check that services are reachable."""
@@ -251,6 +252,7 @@ def _connect(service):
 class ServicesJob(JobBase):
     info = {
         'job_class_name': "Services - Availability check",
+        'criticity':      "high",
         'notes':          "This will connect to the services of the provided file, given as host:port.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of services'}],
     }
@@ -258,6 +260,9 @@ class ServicesJob(JobBase):
     @report
     def run(self, services_path, **kwargs):
         self._data, errors = check_each(_connect, read_entries(services_path))
+        for service, state in self._data.items():
+            if state == "Closed":
+                self.add_finding(service, details="Closed")
         self._notify = "Closed" in self._data.values() or len(errors) > 0
         return findings("Services", self._data, errors)
 ```
@@ -275,6 +280,7 @@ from pybots import WiGLEAPI
 class CityNetworksJob(JobBase):
     info = {
         'job_class_name': "WiGLE - Open networks of a city",
+        'criticity':      "info",
         'notes':          "This will list the wireless networks without encryption of a city.",
         'arguments':      [{'type': 'string', 'description': 'WiGLE API name'},
                            {'type': 'string', 'description': 'WiGLE API token'},
@@ -305,6 +311,7 @@ from pybots import InternetDBBot
 class UnexpectedPortsJob(JobBase):
     info = {
         'job_class_name': "InternetDB - Unexpected open ports",
+        'criticity':      "high",
         'notes':          "This will list the open ports of the provided hosts, except the allowed ones.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of IP addresses or networks'},
                            {'type': 'string', 'description': 'Allowed ports, e.g. 80,443'}],
@@ -340,6 +347,7 @@ STATE = Path("known-hosts.json")
 class NewHostsJob(JobBase):
     info = {
         'job_class_name': "Cert Spotter - New hosts",
+        'criticity':      "info",
         'notes':          "This will list the hosts that were not in the certificates at the previous execution.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of domain names'}],
     }
@@ -398,10 +406,13 @@ $ .venv/bin/python
 >>> from core import base
 >>> sys.modules['botscheduler'] = base
 >>> from myjobs.services import ServicesJob
->>> print(ServicesJob("job", "execution").run("data/services.txt"))
+>>> job = ServicesJob("job", "execution")
+>>> print(job.run("data/services.txt"))
+>>> job.risk_score, job.findings
+(50, [{'title': 'mail.example.com:25', 'criticity': 'high', 'details': 'Closed'}])
 ```
 
-This prints the HTML of the report. No email is sent, as no profile is loaded.
+This prints the HTML of the report, then its risk score and findings. No email is sent, as no profile is loaded.
 
 ## Robot classes
 

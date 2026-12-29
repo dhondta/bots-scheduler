@@ -1,6 +1,6 @@
 # Available jobs
 
-This page explains how to use the jobs and lists them all. Each one is then detailed, with its arguments, a data file, a request for the REST API and a sample report, in the page of its theme:
+This page explains how to use the jobs and lists them all. Each one is then detailed, with its arguments, a data file, the criticity of its findings, a request for the REST API and a sample report, in the page of its theme:
 
 Theme | Services
 --- | ---
@@ -10,6 +10,7 @@ Theme | Services
 [Threats and reputation](jobs/threats.md) | abuse.ch, GreyNoise, Pulsedive, Ransomware.live, VirusTotal
 [Vulnerabilities and default credentials](jobs/vulnerabilities.md) | KEV, EPSS, NVD, OSV, CVEDB, lists of default passwords
 [Websites and wireless networks](jobs/websites.md) | certificates, security headers, PublicWWW, WiGLE
+[Risk score and report](jobs/risk.md) | summary of the findings of all the other jobs
 [Shell commands](jobs/shell.md) | any command, disabled by default
 
 New here? Begin with the [jobs that need no account](examples.md#start-without-any-account).
@@ -82,6 +83,7 @@ A report is made at each execution. It has one table per section, or per entry:
 - *Nothing found* **in green** means that everything was checked.
 - *Nothing found* in black comes with *Could not be checked*, which lists the entries that were refused and why, e.g. because of the rate limit of the service. **These entries may have a problem.**
 - When all the entries are refused, e.g. because the API key is wrong, the execution fails and the report shows the error.
+- The [risk score](#risk-score) comes last, with its gauge. *0/100* does not mean that everything was checked: look at *Could not be checked*.
 
 The sample reports of this documentation use fictional data, with the [names](https://www.rfc-editor.org/rfc/rfc2606) and [addresses](https://www.rfc-editor.org/rfc/rfc5737) reserved for documentation. Their layout is simplified.
 
@@ -98,9 +100,15 @@ When the [emails are set up](server.md#notifications), a job sends its report **
 
 An email is also sent each time that a job fails, e.g. because its API key is not valid anymore, with the reason. The details are in the *Reports* section.
 
+Email | When | Subject
+--- | --- | ---
+report of a job | it found something | title of the report
+failure | a job failed | *Failed job:* and its name
+[risk report](jobs/risk.md#the-report) | at each execution, i.e. as often as you want | *Risk score:* with the score and its criticity
+
 ## Risk score
 
-Each job gives a [criticity](jobs/risk.md#criticity) to its findings, from which a risk score is computed. Add the job [*Risk report*](jobs/risk.md#risk-report-score-and-findings-of-all-the-jobs) for getting the overall score and all the findings by email every day, week or month.
+Each job gives a [criticity](jobs/risk.md#criticity) to its findings, from which a risk score from 0 to 100 is computed. Add the job [*Risk report*](jobs/risk.md#risk-report-score-and-findings-of-all-the-jobs) for getting the overall score and all the findings by email every day, week or month.
 
 ## API keys
 
@@ -112,57 +120,57 @@ Many services require a key, given as an argument of the job. The table below te
 
 ## List of the jobs
 
-The class is the one to be used with the [REST API](api.md), with the prefix `jobs.`:
+The class is the one to be used with the [REST API](api.md), with the prefix `jobs.`. The [criticity](jobs/risk.md#criticity) is the one of the findings ; `*` means that it can be different for each finding, as explained in the page of the job.
 
-Job | Class | Key
---- | --- | ---
-[Risk report - Score and findings of all the jobs](jobs/risk.md#risk-report-score-and-findings-of-all-the-jobs) | `risk.RiskReportJob` | no
-[Censys - Hosts and open ports check](jobs/hosts.md#censys-hosts-and-open-ports-check) | `censys.CensysHostsCheckJob` | yes
-[Censys - Hosts enumeration from available certificates](jobs/hosts.md#censys-hosts-enumeration-from-available-certificates) | `censys.CensysHostsEnumeration` | yes
-[InternetDB - Hosts, open ports and vulnerabilities check](jobs/hosts.md#internetdb-hosts-open-ports-and-vulnerabilities-check) | `internetdb.InternetDBJob` | no
-[LeakIX - Hosts, exposed services and leaks check](jobs/hosts.md#leakix-hosts-exposed-services-and-leaks-check) | `leakix.LeakIXHostsJob` | yes
-[LeakIX - Domains, exposed services and leaks check](jobs/hosts.md#leakix-domains-exposed-services-and-leaks-check) | `leakix.LeakIXDomainsJob` | yes
-[LeakIX - Subdomains enumeration](jobs/hosts.md#leakix-subdomains-enumeration) | `leakix.LeakIXSubdomainsJob` | yes
-[Netlas - Hosts and open ports check](jobs/hosts.md#netlas-hosts-and-open-ports-check) | `netlas.NetlasHostsCheckJob` | optional key
-[Shodan - Hosts and open services check](jobs/hosts.md#shodan-hosts-and-open-services-check) | `shodan.ShodanHostsCheckJob` | yes
-[Shodan - Subdomains enumeration](jobs/hosts.md#shodan-subdomains-enumeration) | `shodan.ShodanSubdomainsJob` | yes
-[ZoomEye - Hosts and open ports check](jobs/hosts.md#zoomeye-hosts-and-open-ports-check) | `zoomeye.ZoomEyeHostsCheckJob` | yes
-[Cert Spotter - New certificates check](jobs/domains.md#cert-spotter-new-certificates-check) | `certspotter.CertSpotterCertificatesJob` | optional key
-[Cert Spotter - Hosts enumeration from certificates](jobs/domains.md#cert-spotter-hosts-enumeration-from-certificates) | `certspotter.CertSpotterHostsJob` | optional key
-[DNSDB - Subdomains enumeration](jobs/domains.md#dnsdb-subdomains-enumeration) | `dnsdb.DNSDBSubdomainsJob` | yes
-[DNSDB - Names pointing to addresses](jobs/domains.md#dnsdb-names-pointing-to-addresses) | `dnsdb.DNSDBAddressesJob` | yes
-[Domains - Expiration check](jobs/domains.md#domains-expiration-check) | `domains.DomainExpirationJob` | no
-[Domains - Email spoofing protection check](jobs/domains.md#domains-email-spoofing-protection-check) | `domains.EmailProtectionJob` | no
-[Lookalike domains - Registered domains check](jobs/domains.md#lookalike-domains-registered-domains-check) | `lookalike.LookalikeDomainsJob` | no
-[SecurityTrails - Subdomains enumeration](jobs/domains.md#securitytrails-subdomains-enumeration) | `securitytrails.SecurityTrailsSubdomainsJob` | yes
-[SecurityTrails - Current and past addresses of hosts](jobs/domains.md#securitytrails-current-and-past-addresses-of-hosts) | `securitytrails.SecurityTrailsAddressesJob` | yes
-[DeHashed - Leaked accounts of domains check](jobs/leaks.md#dehashed-leaked-accounts-of-domains-check) | `dehashed.DeHashedDomainsJob` | yes
-[Have I Been Pwned? - Breached domains check](jobs/leaks.md#have-i-been-pwned-breached-domains-check) | `haveibeenpwned.HaveIBeenPwnedJob` | no
-[Have I Been Pwned? - Pwned passwords check](jobs/leaks.md#have-i-been-pwned-pwned-passwords-check) | `haveibeenpwned.PwnedPasswordsJob` | no
-[Have I Been Pwned? - New breaches](jobs/leaks.md#have-i-been-pwned-new-breaches) | `haveibeenpwned.NewBreachesJob` | no
-[Have I Been Pwned? - Breached accounts check](jobs/leaks.md#have-i-been-pwned-breached-accounts-check) | `haveibeenpwned.PwnedAccountsJob` | yes
-[Hunter - Public email addresses of domains](jobs/leaks.md#hunter-public-email-addresses-of-domains) | `hunter.HunterEmailsJob` | yes
-[Intelligence X - New leaks and pastes check](jobs/leaks.md#intelligence-x-new-leaks-and-pastes-check) | `intelx.IntelXDocumentsJob` | yes
-[Intelligence X - Email addresses and hosts of domains](jobs/leaks.md#intelligence-x-email-addresses-and-hosts-of-domains) | `intelx.IntelXPhonebookJob` | yes
-[abuse.ch - Hosts linked to malware check](jobs/threats.md#abusech-hosts-linked-to-malware-check) | `abusech.AbuseCHJob` | yes
-[abuse.ch - Malicious files check](jobs/threats.md#abusech-malicious-files-check) | `abusech.AbuseCHFilesJob` | yes
-[GreyNoise - Hosts scanning the Internet check](jobs/threats.md#greynoise-hosts-scanning-the-internet-check) | `greynoise.GreyNoiseJob` | optional key
-[Pulsedive - Risky hosts and URLs check](jobs/threats.md#pulsedive-risky-hosts-and-urls-check) | `pulsedive.PulsediveJob` | optional key
-[Ransomware.live - Recent victims check](jobs/threats.md#ransomwarelive-recent-victims-check) | `ransomwarelive.RansomwareRecentVictimsJob` | no
-[Ransomware.live - All victims search](jobs/threats.md#ransomwarelive-all-victims-search) | `ransomwarelive.RansomwareVictimsJob` | no
-[Ransomware.live - New victims of a country](jobs/threats.md#ransomwarelive-new-victims-of-a-country) | `ransomwarelive.RansomwareCountryJob` | no
-[VirusTotal - Malicious URLs of hosts check](jobs/threats.md#virustotal-malicious-urls-of-hosts-check) | `virustotal.VirusTotalHostsJob` | yes
-[VirusTotal - Malicious files check](jobs/threats.md#virustotal-malicious-files-check) | `virustotal.VirusTotalFilesJob` | yes
-[Vulnerabilities - Sort by actual risk](jobs/vulnerabilities.md#vulnerabilities-sort-by-actual-risk) | `vulnerabilities.VulnerabilitiesJob` | optional key
-[Vulnerabilities - Open source packages check](jobs/vulnerabilities.md#vulnerabilities-open-source-packages-check) | `vulnerabilities.PackagesVulnerabilitiesJob` | no
-[Vulnerabilities - Newly exploited in products](jobs/vulnerabilities.md#vulnerabilities-newly-exploited-in-products) | `vulnerabilities.NewExploitedVulnerabilitiesJob` | no
-[Vulnerabilities - Riskiest of products](jobs/vulnerabilities.md#vulnerabilities-riskiest-of-products) | `vulnerabilities.ProductsVulnerabilitiesJob` | no
-[Default credentials - Vendors check](jobs/vulnerabilities.md#default-credentials-vendors-check) | `defaultcredentials.DefaultCredentialsJob` | no
-[Websites - TLS certificates check](jobs/websites.md#websites-tls-certificates-check) | `websites.CertificatesJob` | no
-[Websites - Security headers check](jobs/websites.md#websites-security-headers-check) | `websites.SecurityHeadersJob` | no
-[PublicWWW - Websites with a given source code](jobs/websites.md#publicwww-websites-with-a-given-source-code) | `publicwww.PublicWWWJob` | yes
-[WiGLE - Wi-Fi networks with given names](jobs/websites.md#wigle-wi-fi-networks-with-given-names) | `wigle.WiGLENetworksJob` | yes
-[Shell Command](jobs/shell.md#shell-command) | `shell.ShellCommand` | no, disabled by default
-[Raw Shell Command](jobs/shell.md#raw-shell-command) | `shell.RawShellCommand` | no, disabled by default
+Job | Class | Criticity | Key
+--- | --- | --- | ---
+[Risk report - Score and findings of all the jobs](jobs/risk.md#risk-report-score-and-findings-of-all-the-jobs) | `risk.RiskReportJob` | - | no
+[Censys - Hosts and open ports check](jobs/hosts.md#censys-hosts-and-open-ports-check) | `censys.CensysHostsCheckJob` | low | yes
+[Censys - Hosts enumeration from available certificates](jobs/hosts.md#censys-hosts-enumeration-from-available-certificates) | `censys.CensysHostsEnumeration` | info | yes
+[InternetDB - Hosts, open ports and vulnerabilities check](jobs/hosts.md#internetdb-hosts-open-ports-and-vulnerabilities-check) | `internetdb.InternetDBJob` | low * | no
+[LeakIX - Hosts, exposed services and leaks check](jobs/hosts.md#leakix-hosts-exposed-services-and-leaks-check) | `leakix.LeakIXHostsJob` | low * | yes
+[LeakIX - Domains, exposed services and leaks check](jobs/hosts.md#leakix-domains-exposed-services-and-leaks-check) | `leakix.LeakIXDomainsJob` | low * | yes
+[LeakIX - Subdomains enumeration](jobs/hosts.md#leakix-subdomains-enumeration) | `leakix.LeakIXSubdomainsJob` | info | yes
+[Netlas - Hosts and open ports check](jobs/hosts.md#netlas-hosts-and-open-ports-check) | `netlas.NetlasHostsCheckJob` | low | optional key
+[Shodan - Hosts and open services check](jobs/hosts.md#shodan-hosts-and-open-services-check) | `shodan.ShodanHostsCheckJob` | low | yes
+[Shodan - Subdomains enumeration](jobs/hosts.md#shodan-subdomains-enumeration) | `shodan.ShodanSubdomainsJob` | info | yes
+[ZoomEye - Hosts and open ports check](jobs/hosts.md#zoomeye-hosts-and-open-ports-check) | `zoomeye.ZoomEyeHostsCheckJob` | low | yes
+[Cert Spotter - New certificates check](jobs/domains.md#cert-spotter-new-certificates-check) | `certspotter.CertSpotterCertificatesJob` | low | optional key
+[Cert Spotter - Hosts enumeration from certificates](jobs/domains.md#cert-spotter-hosts-enumeration-from-certificates) | `certspotter.CertSpotterHostsJob` | info | optional key
+[DNSDB - Subdomains enumeration](jobs/domains.md#dnsdb-subdomains-enumeration) | `dnsdb.DNSDBSubdomainsJob` | info | yes
+[DNSDB - Names pointing to addresses](jobs/domains.md#dnsdb-names-pointing-to-addresses) | `dnsdb.DNSDBAddressesJob` | info | yes
+[Domains - Expiration check](jobs/domains.md#domains-expiration-check) | `domains.DomainExpirationJob` | high | no
+[Domains - Email spoofing protection check](jobs/domains.md#domains-email-spoofing-protection-check) | `domains.EmailProtectionJob` | medium | no
+[Lookalike domains - Registered domains check](jobs/domains.md#lookalike-domains-registered-domains-check) | `lookalike.LookalikeDomainsJob` | medium | no
+[SecurityTrails - Subdomains enumeration](jobs/domains.md#securitytrails-subdomains-enumeration) | `securitytrails.SecurityTrailsSubdomainsJob` | info | yes
+[SecurityTrails - Current and past addresses of hosts](jobs/domains.md#securitytrails-current-and-past-addresses-of-hosts) | `securitytrails.SecurityTrailsAddressesJob` | info | yes
+[DeHashed - Leaked accounts of domains check](jobs/leaks.md#dehashed-leaked-accounts-of-domains-check) | `dehashed.DeHashedDomainsJob` | high | yes
+[Have I Been Pwned? - Breached domains check](jobs/leaks.md#have-i-been-pwned-breached-domains-check) | `haveibeenpwned.HaveIBeenPwnedJob` | medium | no
+[Have I Been Pwned? - Pwned passwords check](jobs/leaks.md#have-i-been-pwned-pwned-passwords-check) | `haveibeenpwned.PwnedPasswordsJob` | high | no
+[Have I Been Pwned? - New breaches](jobs/leaks.md#have-i-been-pwned-new-breaches) | `haveibeenpwned.NewBreachesJob` | info | no
+[Have I Been Pwned? - Breached accounts check](jobs/leaks.md#have-i-been-pwned-breached-accounts-check) | `haveibeenpwned.PwnedAccountsJob` | high | yes
+[Hunter - Public email addresses of domains](jobs/leaks.md#hunter-public-email-addresses-of-domains) | `hunter.HunterEmailsJob` | info | yes
+[Intelligence X - New leaks and pastes check](jobs/leaks.md#intelligence-x-new-leaks-and-pastes-check) | `intelx.IntelXDocumentsJob` | medium | yes
+[Intelligence X - Email addresses and hosts of domains](jobs/leaks.md#intelligence-x-email-addresses-and-hosts-of-domains) | `intelx.IntelXPhonebookJob` | info | yes
+[abuse.ch - Hosts linked to malware check](jobs/threats.md#abusech-hosts-linked-to-malware-check) | `abusech.AbuseCHJob` | critical | yes
+[abuse.ch - Malicious files check](jobs/threats.md#abusech-malicious-files-check) | `abusech.AbuseCHFilesJob` | high | yes
+[GreyNoise - Hosts scanning the Internet check](jobs/threats.md#greynoise-hosts-scanning-the-internet-check) | `greynoise.GreyNoiseJob` | high | optional key
+[Pulsedive - Risky hosts and URLs check](jobs/threats.md#pulsedive-risky-hosts-and-urls-check) | `pulsedive.PulsediveJob` | medium * | optional key
+[Ransomware.live - Recent victims check](jobs/threats.md#ransomwarelive-recent-victims-check) | `ransomwarelive.RansomwareRecentVictimsJob` | high | no
+[Ransomware.live - All victims search](jobs/threats.md#ransomwarelive-all-victims-search) | `ransomwarelive.RansomwareVictimsJob` | medium | no
+[Ransomware.live - New victims of a country](jobs/threats.md#ransomwarelive-new-victims-of-a-country) | `ransomwarelive.RansomwareCountryJob` | info | no
+[VirusTotal - Malicious URLs of hosts check](jobs/threats.md#virustotal-malicious-urls-of-hosts-check) | `virustotal.VirusTotalHostsJob` | high | yes
+[VirusTotal - Malicious files check](jobs/threats.md#virustotal-malicious-files-check) | `virustotal.VirusTotalFilesJob` | high | yes
+[Vulnerabilities - Sort by actual risk](jobs/vulnerabilities.md#vulnerabilities-sort-by-actual-risk) | `vulnerabilities.VulnerabilitiesJob` | medium * | optional key
+[Vulnerabilities - Open source packages check](jobs/vulnerabilities.md#vulnerabilities-open-source-packages-check) | `vulnerabilities.PackagesVulnerabilitiesJob` | medium * | no
+[Vulnerabilities - Newly exploited in products](jobs/vulnerabilities.md#vulnerabilities-newly-exploited-in-products) | `vulnerabilities.NewExploitedVulnerabilitiesJob` | critical | no
+[Vulnerabilities - Riskiest of products](jobs/vulnerabilities.md#vulnerabilities-riskiest-of-products) | `vulnerabilities.ProductsVulnerabilitiesJob` | medium * | no
+[Default credentials - Vendors check](jobs/vulnerabilities.md#default-credentials-vendors-check) | `defaultcredentials.DefaultCredentialsJob` | low | no
+[Websites - TLS certificates check](jobs/websites.md#websites-tls-certificates-check) | `websites.CertificatesJob` | high | no
+[Websites - Security headers check](jobs/websites.md#websites-security-headers-check) | `websites.SecurityHeadersJob` | low | no
+[PublicWWW - Websites with a given source code](jobs/websites.md#publicwww-websites-with-a-given-source-code) | `publicwww.PublicWWWJob` | low | yes
+[WiGLE - Wi-Fi networks with given names](jobs/websites.md#wigle-wi-fi-networks-with-given-names) | `wigle.WiGLENetworksJob` | low | yes
+[Shell Command](jobs/shell.md#shell-command) | `shell.ShellCommand` | - | no, disabled by default
+[Raw Shell Command](jobs/shell.md#raw-shell-command) | `shell.RawShellCommand` | - | no, disabled by default
 
 Two other ones are [disabled](jobs/leaks.md#disabled-jobs) because their services do not exist anymore.

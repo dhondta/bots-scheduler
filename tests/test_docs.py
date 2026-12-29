@@ -58,3 +58,11 @@ def test_python_examples():
     for page, code in examples:
         if not code.startswith("'arguments'"):
             compile(code, page, "exec")
+
+
+def test_criticity_in_the_overview():
+    text = (ROOT / "docs" / "pages" / "jobs.md").read_text(encoding="utf-8")
+    for job in get_available_jobs():
+        name = job['job_class_string'].replace("jobs.", "", 1)
+        if job['job_class_string'].startswith("jobs.") and not name.startswith("risk."):
+            assert re.search(r"`%s` \| %s( \*)? \|" % (re.escape(name), job['criticity']), text), name

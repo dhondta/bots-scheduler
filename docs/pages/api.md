@@ -111,6 +111,23 @@ Field | Description
 `hostname`, `pid`, `description` | where it ran
 `job` | job, with its class in the field `task_name`
 
+Get the score and the findings of an execution:
+
+```sh
+$ api -s $URL/executions/1d75a894961143e2a3a9efae14d621f3 | jq '{risk_score, criticity, findings}'
+{
+  "risk_score": 50,
+  "criticity": "high",
+  "findings": [
+    {
+      "title": "www.example.com",
+      "criticity": "high",
+      "details": "Expires soon (2027-01-10)"
+    }
+  ]
+}
+```
+
 List the critical findings of the last 24 hours:
 
 ```sh

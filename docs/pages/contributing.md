@@ -45,7 +45,7 @@ $ pytest tests/test_api.py tests/test_datastore.py tests/test_server.py
 
 The `build` workflow (`.github/workflows/tests.yml`) runs the tests with Python 3.10 to 3.13, on every push and pull request to `main`.
 
-`tests/test_docs.py` checks the documentation: each job must have a section in `docs/pages/jobs`, titled with its name, and a valid request for the REST API. For a new job, copy the section of a similar one.
+`tests/test_docs.py` checks the documentation: each job must have a section in `docs/pages/jobs`, titled with its name, the criticity of its job class and a valid request for the REST API. For a new job, copy the section of a similar one.
 
 ## Building this documentation
 

@@ -11,6 +11,7 @@ Bots Scheduler runs security checks at regular times, like Cron, and is managed 
 
 - **Schedule** jobs with the syntax of Cron, pause them or run them at once.
 - **Read the reports** in the browser, or get them by email.
+- **Follow the risk**: each finding has a criticity, from which a score is computed. Get the overall score and all the findings by email every day, week or month.
 - **Manage the data files** (IP addresses, domains, emails, ...) used by the jobs.
 - **Protect** the interface with an authentication proxy over HTTPS, and keep audit logs with the username.
 - **Extend** it with your own jobs, written as small Python classes.
@@ -62,10 +63,11 @@ Vulnerabilities | CVEs, products and open source packages, sorted by actual risk
 Websites | TLS certificates, security headers | available
 [WiGLE](https://wigle.net) | Wi-Fi networks with given names, e.g. imitating yours | needs a free account, for non-commercial use
 [ZoomEye](https://www.zoomeye.ai) | open ports and software of IP addresses | needs an API key
+Risk report | overall risk score and findings of all the other jobs | available
 Shell | output of any command | disabled by default, for security
 HaveIBeenSold, NuclearLeaks | | disabled, as these services do not exist anymore
 
-The documentation [details each job](https://bots-scheduler.readthedocs.io/en/latest/jobs.html), with its arguments, an example of data file and a sample report.
+The documentation [details each job](https://bots-scheduler.readthedocs.io/en/latest/jobs.html), with its arguments, the criticity of its findings, an example of data file and a sample report.
 
 ## :bulb: Examples
 
@@ -103,6 +105,10 @@ $ api -H "Content-Type: application/json" https://localhost:8888/api/v1/jobs -d 
   }'
 ```
 
+<p align="center"><img src="https://raw.githubusercontent.com/dhondta/bots-scheduler/main/docs/pages/img/ui_risk.png" alt="Risk report with its gauge" width="80%"></p>
+
+The emails require an [SMTP profile](https://bots-scheduler.readthedocs.io/en/latest/server.html#notifications), given with `--smtp-profile`.
+
 **Make your own job** with the [bots](https://bots-scheduler.readthedocs.io/en/latest/bots.html) of PyBots, e.g. in `myjobs/ports.py`, then start the server with `--jobs myjobs`:
 
 ```python
@@ -113,6 +119,7 @@ from pybots import InternetDBBot
 class PortsJob(JobBase):
     info = {
         'job_class_name': "InternetDB - Open ports",
+        'criticity':      "low",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of IP addresses'}],
     }
 
@@ -132,6 +139,7 @@ The [documentation](https://bots-scheduler.readthedocs.io/en/latest/) explains h
 - [install, back up and upgrade](https://bots-scheduler.readthedocs.io/en/latest/install.html) the application
 - [use the Web interface](https://bots-scheduler.readthedocs.io/en/latest/usage.html), with a first job step by step
 - [use the available jobs](https://bots-scheduler.readthedocs.io/en/latest/jobs.html), each one with examples
+- [follow the risk](https://bots-scheduler.readthedocs.io/en/latest/jobs/risk.html): criticity of the findings, score and periodic report
 - [use the bots](https://bots-scheduler.readthedocs.io/en/latest/bots.html) on their own
 - [cover common needs](https://bots-scheduler.readthedocs.io/en/latest/examples.html): exposure of a network, leaks, phishing, suppliers, ...
 - [tune the server](https://bots-scheduler.readthedocs.io/en/latest/server.html): database (SQLite, MySQL or PostgreSQL), email notifications, certificate, ...

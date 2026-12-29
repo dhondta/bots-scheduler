@@ -36,6 +36,13 @@ The score comes with a gauge, whose arrow points at the color of the worst criti
 
 It is displayed at the end of each report, in the column *Risk* of the section *Reports* (as a bar) and by the [REST API](../api.md#executions). It is empty for the jobs that do not look for anything, e.g. shell commands, when the execution failed and for the executions that precede this feature.
 
+For instance, a job finds 2 high and 30 low problems: the worst criticity is `high`, hence the score is between 50 and 74. As there are 2 of them, it is 62. Once both are fixed, the 30 low ones remain and the score falls to 24.
+
+!!! warning "What the score does not tell"
+    
+    - It only covers what your jobs check. Without a job about certificates, an expired one does not change it.
+    - An entry that could not be checked, or a job that failed, does not raise it. The report lists them in *Incomplete checks*.
+
 ## Vulnerabilities
 
 The criticity of a vulnerability depends on its actual risk:
@@ -128,8 +135,11 @@ Several of these jobs can be added, e.g. a daily and a monthly one.
     --- | ---
     Shodan hosts | last execution failed
 
+The gauges are not shown in this sample.
+
 **Good to know**:
 
+- The subject of the email holds the score, e.g. *Risk score: 75/100 (critical)*: use it for sorting your emails.
 - A finding seen by several executions of a job is only counted once, with its last criticity and details.
 - A finding fixed during the period is still listed: the column *Last seen* tells when it was found for the last time.
 - The findings of the deleted jobs are left out.
