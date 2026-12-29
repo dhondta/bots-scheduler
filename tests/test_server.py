@@ -1,12 +1,15 @@
 """Tests for the REST API, with a real HTTP server and a SQLite database."""
+import configparser
 import json
 import os
 import pytest
 import time
-from core import settings
+from core import base, settings
 from core.server import Server
 from tornado.testing import AsyncHTTPTestCase
+from unittest.mock import patch
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 API  = "/api/v1/"
 CRON = {'month': "*", 'day_of_week': "*", 'day': "*", 'hour': "*", 'minute': "0"}
@@ -65,6 +68,26 @@ class TestServer(ServerTestCase):
         r = self.fetch("/")
         assert r.code == 200 and b"tests.samples.sample.EntriesJob" in r.body and b"jobs.shodan" in r.body
         assert b"jobs.shell" not in r.body and b"sample.Parent" not in r.body
+
+    def test_timezone(self):
+        assert b"Schedule (UTC)" in self.fetch("/").body
+        with patch.object(self.sched, "timezone", ZoneInfo("Europe/Brussels")):
+            body = self.fetch("/").body
+        assert b"Schedule (Europe/Brussels)" in body and b'data-timezone="Europe/Brussels"' in body
+
+    def test_failure_emails(self):
+        config = configparser.ConfigParser()
+        config.read_dict({'test': {'hostname': "localhost", 'port': "25", 'from': "a@b.com", 'to': "c@d.com"},
+                          'bad': {'hostname': "localhost", 'port': "x", 'from': "a@b.com", 'to': "c@d.com"}})
+        with patch.object(base, "MAIL_CONFIG", config), patch.object(base, "MAIL_PROFILES", ["bad", "test"]), \
+             patch.object(base, "send_mail") as send:
+            assert self.execute("tests.samples.sample.FailingJob", "ips.txt", "x")['state'] == "failed"
+            assert send.call_count == 1 and send.call_args.args[2] == "Failed job: test"
+            html = send.call_args.args[3]
+            assert "ValueError: &lt;b&gt;failed" in html and "Traceback" not in html
+            assert self.execute("tests.samples.sample.UnknownJob")['state'] == "scheduled error"
+            assert send.call_count == 2
+            assert self.execute("tests.samples.sample.TokensJob", "a")['state'] == "succeeded" and send.call_count == 2
 
     def test_static_files(self):
         assert b"files-view" in self.fetch("/static/js/app.js").body

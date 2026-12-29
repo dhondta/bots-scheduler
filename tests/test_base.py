@@ -114,6 +114,12 @@ def test_haveibeenpwned_jobs(data):
         html = run(hibp.HaveIBeenPwnedJob, data("# emails\na@adobe.com\nb@adobe.com\nexample.com"))
     assert html.count("ADOBE.COM") == html.count("EXAMPLE.COM") == 1
     assert "See R&amp;D" in html and "Verified" in html
+    with bot(hibp, "HaveIBeenPwnedBot", breaches_from_list=lambda *d: {x: [breach(x)] if x == "a.com" else [] for x in d}), \
+         patch.object(base, "email") as email, patch.object(base, "MAIL_PROFILES", ["test"]):
+        html = run(hibp.HaveIBeenPwnedJob, data("b.com"))
+        assert "Nothing found" in html and not email.called  # no notification without breach
+        html = run(hibp.HaveIBeenPwnedJob, data("a.com\nb.com"))
+        assert "A.COM" in html and "b.com" not in html and email.called
     with bot(hibp, "PwnedPasswordsBot", check_from_list=lambda *p: list(p)):
         html = run(hibp.PwnedPasswordsJob, data("# passwords\n<b>\n"))
     assert "<li>&lt;b&gt;</li>" in html and "passwords</li>" not in html

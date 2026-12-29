@@ -28,7 +28,10 @@ class HaveIBeenPwnedJob(JobBase):
     @report
     def run(self, emails_domains_path, **kwargs):
         with HaveIBeenPwnedBot() as bot:
-            self._data = bot.breaches_from_list(*read_entries(emails_domains_path))
+            found = bot.breaches_from_list(*read_entries(emails_domains_path))
+        self._data = OrderedDict((domain, breaches) for domain, breaches in found.items() if breaches)
+        if len(self._data) == 0:
+            return findings("Breaches found on HaveIBeenPwned?", self._data)
         report = [Section("Breaches found on HaveIBeenPwned?")]
         for domain, breaches in self._data.items():
             report.append(Subsection(Code(escape(domain), size=20)))

@@ -128,6 +128,18 @@ def email(profile, items):
         logger.error("Could not send email with profile '%s' (%s)" % (profile, str(e)))
 
 
+def email_failure(name, error):
+    """ Send a notification email for a job that failed. The traceback is only available in the report. """
+    for profile in MAIL_PROFILES:
+        try:
+            email(profile, [Section("Failed job: " + " ".join(name.split())),  # a subject cannot have multiple lines
+                            Section("Failed job: " + escape(name)),
+                            Text(escape("%s: %s" % (error.__class__.__name__, error))),
+                            Text("See the Reports section of the Web interface for the details.")])
+        except Exception as e:  # e.g. bad port ; the execution is already recorded
+            logger.error("Could not send email with profile '%s' (%s)" % (profile, str(e)))
+
+
 def report(f):
     """ Method decorator for producing a report from a list of report items from tinyscript.report. """
     @wraps(f)

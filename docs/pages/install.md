@@ -39,6 +39,41 @@ $ htpasswd -cB .htpasswd my-username
     
     Recent versions of mitmproxy require Python 3.12. With an older version of Python, mitmproxy 11.0.2 is installed, which does not get security fixes anymore and does not support passwords containing `:`. Python 3.12 or later is thus recommended for exposing the server.
 
+For instance, for adding a colleague, then removing them:
+
+```sh
+$ htpasswd -B .htpasswd colleague
+$ htpasswd -D .htpasswd colleague
+```
+
+## Running as a service
+
+This unit of systemd, saved as `/etc/systemd/system/bots-scheduler.service`, starts the server with the machine. Adapt the user and the folder:
+
+```ini
+[Unit]
+Description=Bots Scheduler
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=scheduler
+WorkingDirectory=/opt/bots-scheduler
+ExecStart=/usr/bin/python3 bots-scheduler run --timezone Europe/Brussels
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```sh
+$ sudo systemctl daemon-reload
+$ sudo systemctl enable --now bots-scheduler
+$ journalctl -u bots-scheduler -f
+```
+
+Tinyscript must be installed for this user and this Python, e.g. with a virtual environment whose `python` is used in `ExecStart`. Run the launcher once by hand first, as installing the packages takes some time.
+
 ## Upgrading
 
 Get the new version with `git pull`, then run the launcher as usual: it updates the virtual environment.
@@ -60,6 +95,42 @@ INSERT INTO scheduler_jobs SELECT * FROM scheduler_jobs_backup;
 ```
 
 The jobs are then as they were before the upgrade: those added since are lost, those deleted since are back.
+
+## Backup
+
+Everything is in the folder of the project:
+
+Path | Content
+--- | ---
+`datastore.db` | jobs, reports and logs, with SQLite
+`data` | data files
+`conf`, `.htpasswd` | settings and users
+your own folders | your [own jobs](howto.md)
+
+For instance, with the [command-line tool of SQLite](https://www.sqlite.org/cli.html), which can copy the database while the server runs:
+
+```sh
+$ sqlite3 datastore.db ".backup backup.db"
+$ tar czf bots-scheduler-$(date +%F).tar.gz backup.db data conf .htpasswd
+```
+
+!!! warning "Sensitive content"
+    
+    The archive holds the API keys, the passwords of the email accounts and the reports.
+
+## Troubleshooting
+
+Problem | Solution
+--- | ---
+*Tinyscript is not installed* | run `pip install -r requirements.txt` with the same Python
+The browser refuses the certificate | accept it, or [use your own](server.md#reverse-proxy)
+The page does not load from another machine | open the port in the firewall ; for a public IP address, see [*Reverse proxy*](server.md#reverse-proxy)
+The credentials are refused | restart the server after changing `.htpasswd`, and check that the passwords were hashed with bcrypt (`-B`)
+A job runs at the wrong hour | set the option [`--timezone`](server.md#scheduler)
+A job does not appear in the list of the classes | it is disabled, or its folder is missing in `--jobs`: look for *Cannot import package* in the output of the server
+A report shows `401` or `429` | see the [usual errors](jobs.md#reports)
+
+With `./bots-scheduler run --debug`, the server gives more details in its output.
 
 ## Maintenance
 

@@ -12,7 +12,7 @@ from pkgutil import iter_modules
 from uuid import uuid4
 
 from . import settings
-from .base import JobBase
+from .base import JobBase, email_failure
 from .datastore import RUN_JOB, Datastore, data_path
 
 
@@ -48,6 +48,11 @@ def get_available_jobs():
     return list(jobs.values())
 
 
+def _notify_failure(job_id, error):
+    job = Scheduler.instance.get_job(job_id)  # None if it was deleted in the meantime
+    email_failure(job.name if job else job_id, error)
+
+
 def run_job(job_class_string, job_id, *args, **kwargs):
     """Run a job and record its execution. This is called in a thread, either by APScheduler or for a custom run.
 
@@ -76,6 +81,7 @@ def run_job(job_class_string, job_id, *args, **kwargs):
         logger.exception(e)
         datastore.update_execution(execution_id, "scheduled error", result=JobBase.get_scheduled_error_result(),
                                    description=JobBase.get_scheduled_error_description())
+        _notify_failure(job_id, e)
         return execution_id
     try:
         datastore.update_execution(execution_id, "running", hostname=socket.gethostname(), pid=os.getpid(),
@@ -87,6 +93,7 @@ def run_job(job_class_string, job_id, *args, **kwargs):
         logger.exception(e)
         datastore.update_execution(execution_id, "failed", result=job_class.get_failed_result(),
                                    description=job_class.get_failed_description())
+        _notify_failure(job_id, e)
     return execution_id
 
 

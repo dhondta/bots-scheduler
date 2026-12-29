@@ -25,7 +25,7 @@
         cacheBuster = DEFAULT_CACHE_BUSTER;
     </script>
 </head>
-<body>
+<body data-timezone="{{ timezone }}">
     <div class="navbar navbar-inverse navbar-fixed-top" role="navigation">
       <div class="container-fluid">
         <div class="navbar-header">
@@ -167,7 +167,7 @@
                             <thead>
                                 <tr>
                                     <th>Job Name</th>
-                                    <th>Schedule (UTC)</th>
+                                    <th>Schedule ({{ timezone }})</th>
                                     <th>Next Run</th>
                                     <th>Action</th>
                                 </tr>

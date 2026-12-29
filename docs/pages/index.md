@@ -14,7 +14,20 @@ The Web interface has four sections:
 - *Files*: manage the data files used by the jobs, e.g. lists of IP addresses or domains.
 - *Logs*: see who did what.
 
-See [*Installation*](install.md) for running it, then [*Available jobs*](jobs.md) for what it can check.
+## What can it do?
+
+Question | Job
+--- | ---
+Which of our ports are open to the Internet? | [InternetDB](jobs/hosts.md#internetdb), [Shodan](jobs/hosts.md#shodan), ...
+Do we have servers that we forgot? | [Cert Spotter](jobs/domains.md#cert-spotter), [DNSDB](jobs/domains.md#dnsdb), ...
+Is a certificate or a domain about to expire? | [Websites](jobs/websites.md#websites), [Domains](jobs/domains.md#domains)
+Were our accounts leaked? | [Have I Been Pwned?](jobs/leaks.md#have-i-been-pwned), [Intelligence X](jobs/leaks.md#intelligence-x), ...
+What should we patch first? | [Vulnerabilities](jobs/vulnerabilities.md#vulnerabilities)
+Is one of our computers infected? | [GreyNoise](jobs/threats.md#greynoise), [abuse.ch](jobs/threats.md#abusech), ...
+Was one of our suppliers attacked? | [Ransomware.live](jobs/threats.md#ransomwarelive)
+Does somebody imitate us? | [Lookalike domains](jobs/domains.md#lookalike-domains), [PublicWWW](jobs/websites.md#publicwww)
+
+See [*Installation*](install.md) for running it, then [*Using the Web interface*](usage.md) for a first job.
 
 ## How it works
 
@@ -41,7 +54,10 @@ The remainder of this documentation is structured as follows:
 
 - [*Installation*](install.md): this section explains how to install and run the application.
 - [*Server tuning*](server.md): this section is more sysadmin-oriented and presents application's running options.
-- [*Available jobs*](jobs.md): this section is for users that want to manage job tasks in the Web user interface.
+- [*Using the Web interface*](usage.md): this section guides you for a first job.
+- [*Available jobs*](jobs.md): this section details each job, with its arguments, an example of data file and a sample report.
+- [*The bots*](bots.md): this section presents the robots on which the jobs rely, with an example for each one.
+- [*Examples*](examples.md): this section gives sets of jobs for various needs and scripts for managing them.
 - [*How to make a job*](howto.md): this section is developer-oriented for defining a new job class.
 - [*REST API*](api.md): this section is for using the application from scripts.
 - [*Contributing*](contributing.md): this section explains how to report issues and test the project.

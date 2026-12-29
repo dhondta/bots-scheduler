@@ -155,7 +155,7 @@ A report is an assembly of objects from [Tinyscript](https://github.com/dhondta/
 
 By convention, the available jobs use the `Section` object class for their report title. For instance, in the case of `haveibeenpwned.PwnedPasswordsJob`, the return list of the `run` method holding the report objects simply consist of:
 
-```
+```python
 Section("Pwned passwords found on HaveIBeenPwned?")
 List(*list_of_pwned_passwords)
 ```
@@ -170,12 +170,190 @@ List(*list_of_pwned_passwords)
 
 Another interesting example is this of `shodan.ShodanHostsCheckJob`:
 
-```
+```python
 Section("Hosts found on Shodan")
 Data(hosts)
 ```
 
 The robot getting the hosts formats them as a dictionary, suitable for use with the `Data` report object, hence the simplicity in its definition as here before.
+
+## More examples
+
+These modules can be put as is in a [folder of jobs](#overview), e.g. `myjobs`.
+
+### Check several items at the same time
+
+`check_each` runs a function on 10 items at a time. When it raises an `OSError` or a `ValueError`, the item is listed in *Could not be checked*. This job checks that some TCP ports are open and only sends a notification when one is closed:
+
+```python
+"""A job to check that services are reachable."""
+import socket
+from botscheduler import *
+
+
+def _connect(service):
+    host, port = service.rsplit(":", 1)
+    try:
+        socket.create_connection((host, int(port)), 5).close()
+    except (ConnectionRefusedError, TimeoutError):
+        return "Closed"
+    return "Open"
+
+
+class ServicesJob(JobBase):
+    info = {
+        'job_class_name': "Services - Availability check",
+        'notes':          "This will connect to the services of the provided file, given as host:port.",
+        'arguments':      [{'type': 'file', 'description': 'Path to the list of services'}],
+    }
+
+    @report
+    def run(self, services_path, **kwargs):
+        self._data, errors = check_each(_connect, read_entries(services_path))
+        self._notify = "Closed" in self._data.values() or len(errors) > 0
+        return findings("Services", self._data, errors)
+```
+
+### Use a bot with an API key
+
+This job lists the wireless networks seen around a place, with the bot of a service whose arguments are a name and a token:
+
+```python
+"""A job to list the wireless networks of a city."""
+from botscheduler import *
+from pybots import WiGLEAPI
+
+
+class CityNetworksJob(JobBase):
+    info = {
+        'job_class_name': "WiGLE - Open networks of a city",
+        'notes':          "This will list the wireless networks without encryption of a city.",
+        'arguments':      [{'type': 'string', 'description': 'WiGLE API name'},
+                           {'type': 'string', 'description': 'WiGLE API token'},
+                           {'type': 'string', 'description': 'City'},
+                           {'type': 'string', 'description': 'Country code', 'optional': True}],
+    }
+
+    @report
+    def run(self, api_name, api_token, city, country="", **kwargs):
+        with WiGLEAPI(api_name, api_token) as api:
+            found = api.search(city=city, country=country or None, encryption="None")['results']
+        self._data = [OrderedDict([("Name", n['ssid']), ("BSSID", n['netid']), ("Road", n.get('road'))]) for n in found]
+        return findings("Open networks", self._data)
+```
+
+See [*The bots*](bots.md) for what each one can do.
+
+### Apply a rule of your own
+
+This job relies on `InternetDBBot` but only reports the ports that are not expected:
+
+```python
+"""A job to find unexpected open ports."""
+from botscheduler import *
+from pybots import InternetDBBot
+
+
+class UnexpectedPortsJob(JobBase):
+    info = {
+        'job_class_name': "InternetDB - Unexpected open ports",
+        'notes':          "This will list the open ports of the provided hosts, except the allowed ones.",
+        'arguments':      [{'type': 'file', 'description': 'Path to the list of IP addresses or networks'},
+                           {'type': 'string', 'description': 'Allowed ports, e.g. 80,443'}],
+    }
+
+    @report
+    def run(self, ips_path, allowed, **kwargs):
+        allowed = {int(port) for port in allowed.split(",")}
+        with InternetDBBot() as bot:
+            hosts, errors = bot.hosts_from_list(*read_entries(ips_path)), bot.errors
+        self._data = {}
+        for ip, host in sort_hosts(hosts).items():
+            ports = sorted(set(host['ports']) - allowed)
+            if ports:
+                self._data[ip] = ", ".join(map(str, ports))
+        return findings("Unexpected open ports", self._data, errors)
+```
+
+### Only report what is new
+
+A job can keep its last results in a file, here at the root of the project, and compare them with the new ones:
+
+```python
+"""A job to find the new hosts of domains."""
+import json
+from botscheduler import *
+from pathlib import Path
+from pybots import CertSpotterBot
+
+STATE = Path("known-hosts.json")
+
+
+class NewHostsJob(JobBase):
+    info = {
+        'job_class_name': "Cert Spotter - New hosts",
+        'notes':          "This will list the hosts that were not in the certificates at the previous execution.",
+        'arguments':      [{'type': 'file', 'description': 'Path to the list of domain names'}],
+    }
+
+    @report
+    def run(self, domains_path, **kwargs):
+        with CertSpotterBot() as bot:
+            found, errors = bot.names_from_list(*read_entries(domains_path)), bot.errors
+        known = json.loads(STATE.read_text()) if STATE.exists() else {}
+        self._data = {}
+        for domain, names in found.items():
+            new = sorted(set(names) - set(known.get(domain, [])))
+            if new:
+                self._data[domain] = new
+        STATE.write_text(json.dumps(dict(known, **found)))
+        return findings("New hosts", self._data, errors)
+```
+
+### Lay the report out
+
+`findings` is not mandatory: any [report object](#report-objects) can be returned. This job needs no argument and shows the state of the server:
+
+```python
+"""A job to report the state of the server."""
+import os
+import shutil
+from botscheduler import *
+
+
+class ServerStateJob(JobBase):
+    info = {'job_class_name': "Server - State", 'notes': "This will report the load and the free space."}
+
+    @report
+    def run(self, **kwargs):
+        disk = shutil.disk_usage("/")
+        used = 100 * disk.used // disk.total
+        self._notify = used > 90
+        return [
+            Section("State of the server"),
+            Text("The disk is almost full" if used > 90 else "Everything is fine"),
+            Subsection("Details"),
+            Table([["%d%%" % used, "%.2f" % os.getloadavg()[0]]], column_headers=["Disk used", "Load"]),
+            Subsection("Biggest folders of the project"),
+            List(*[escape(e.name) for e in os.scandir(".") if e.is_dir()][:5]),
+        ]
+```
+
+### Test a job without the server
+
+`run` can be called directly, from the root of the project:
+
+```sh
+$ .venv/bin/python
+>>> import sys
+>>> sys.path.insert(0, "src")
+>>> from core import base
+>>> sys.modules['botscheduler'] = base
+>>> from myjobs.services import ServicesJob
+>>> print(ServicesJob("job", "execution").run("data/services.txt"))
+```
+
+This prints the HTML of the report. No email is sent, as no profile is loaded.
 
 ## Robot classes
 

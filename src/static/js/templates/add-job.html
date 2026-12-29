@@ -42,7 +42,7 @@
                         </div>
                         <div class="col-sm-2">
                             <input type="text" class="form-control" id="input-job-hour" value="*">
-                            <span class="help-block text-center">hour (UTC)</span>
+                            <span class="help-block text-center">hour</span>
                         </div>
                         <div class="col-sm-2">
                             <input type="text" class="form-control" id="input-job-day" value="*">
@@ -61,8 +61,10 @@
                         <label for="" class="col-sm-2 control-label">
                             Note:
                         </label>
-                        For day of week, 0 is Monday, 6 is Sunday. Legal format: <strong>0-3</strong>,
-                        <strong>mon,tue,wed,thu,fri,sat,sun</strong>
+                        <div class="col-sm-10">
+                            The hour is in the timezone of the server (<b class="server-timezone"></b>).<br>For day of week, 0 is Monday, 6 is Sunday. Legal format: <strong>0-3</strong>,
+                            <strong>mon,tue,wed,thu,fri,sat,sun</strong>
+                        </div>
                     </div>
                 </form>
             </div>

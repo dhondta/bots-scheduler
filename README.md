@@ -48,7 +48,7 @@ Domains | expiration, protection against email spoofing (SPF, DMARC) | available
 [Have I Been Pwned?](https://haveibeenpwned.com) | domains in known data breaches, new breaches, pwned passwords, breached accounts | available ; accounts need a paid API key
 [Hunter](https://hunter.io) | public email addresses of domains | needs a free API key
 [Intelligence X](https://intelx.io) | new leaks and pastes, email addresses and hosts of domains | needs an API key
-[InternetDB](https://internetdb.shodan.io) | open ports and potential vulnerabilities of IP addresses | available, for non-commercial use
+[InternetDB](https://internetdb.shodan.io/docs) | open ports and potential vulnerabilities of IP addresses | available, for non-commercial use
 [LeakIX](https://leakix.net) | exposed services, leaks and subdomains | needs a free API key
 [Lookalike domains](https://github.com/elceef/dnstwist) | registered domains that look like yours, e.g. for phishing | available
 [Netlas](https://netlas.io) | open ports and software of hosts | available, about 50 free requests per day, for non-commercial use
@@ -65,13 +65,63 @@ Websites | TLS certificates, security headers | available
 Shell | output of any command | disabled by default, for security
 HaveIBeenSold, NuclearLeaks | | disabled, as these services do not exist anymore
 
+The documentation [details each job](https://bots-scheduler.readthedocs.io/en/latest/jobs.html), with its arguments, an example of data file and a sample report.
+
+## :bulb: Examples
+
+**Without any account**, check every day the certificates of your servers. Put them in `servers.txt`:
+
+```
+www.example.com
+mail.example.com:993
+```
+
+Add this file in the *Files* section, then a job *Websites - TLS certificates check* in the *Jobs* section, or do the same with the REST API:
+
+```sh
+$ alias api='curl --cacert ~/.mitmproxy/mitmproxy-ca-cert.pem -u administrator'
+$ api -F "file=@servers.txt" https://localhost:8888/api/v1/files
+$ api -H "Content-Type: application/json" https://localhost:8888/api/v1/jobs -d '{
+    "name": "TLS certificates",
+    "job_class_string": "jobs.websites.CertificatesJob",
+    "pub_args": ["servers.txt", 30],
+    "hour": "9",
+    "minute": "30"
+  }'
+```
+
+**Make your own job** with the [bots](https://bots-scheduler.readthedocs.io/en/latest/bots.html) of PyBots, e.g. in `myjobs/ports.py`, then start the server with `--jobs myjobs`:
+
+```python
+from botscheduler import *
+from pybots import InternetDBBot
+
+
+class PortsJob(JobBase):
+    info = {
+        'job_class_name': "InternetDB - Open ports",
+        'arguments':      [{'type': 'file', 'description': 'Path to the list of IP addresses'}],
+    }
+
+    @report
+    def run(self, ips_path, **kwargs):
+        with InternetDBBot() as bot:
+            self._data = {ip: host['ports'] for ip, host in bot.hosts_from_list(*read_entries(ips_path)).items()}
+        return findings("Open ports", self._data, bot.errors)
+```
+
+More [sets of jobs and scripts](https://bots-scheduler.readthedocs.io/en/latest/examples.html) are in the documentation.
+
 ## :books: Documentation
 
 The [documentation](https://bots-scheduler.readthedocs.io/en/latest/) explains how to:
 
-- [install and upgrade](https://bots-scheduler.readthedocs.io/en/latest/install.html) the application
+- [install, back up and upgrade](https://bots-scheduler.readthedocs.io/en/latest/install.html) the application
+- [use the Web interface](https://bots-scheduler.readthedocs.io/en/latest/usage.html), with a first job step by step
+- [use the available jobs](https://bots-scheduler.readthedocs.io/en/latest/jobs.html), each one with examples
+- [use the bots](https://bots-scheduler.readthedocs.io/en/latest/bots.html) on their own
+- [cover common needs](https://bots-scheduler.readthedocs.io/en/latest/examples.html): exposure of a network, leaks, phishing, suppliers, ...
 - [tune the server](https://bots-scheduler.readthedocs.io/en/latest/server.html): database (SQLite, MySQL or PostgreSQL), email notifications, certificate, ...
-- [use the available jobs](https://bots-scheduler.readthedocs.io/en/latest/jobs.html)
 - [make a job](https://bots-scheduler.readthedocs.io/en/latest/howto.html)
 - [use the REST API](https://bots-scheduler.readthedocs.io/en/latest/api.html)
 - [contribute](https://bots-scheduler.readthedocs.io/en/latest/contributing.html)
