@@ -7,7 +7,6 @@ import sys
 import traceback
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
-from email.mime import multipart, text  # not used here, but send_mail of Tinyscript 2.0.0 forgets to import them
 from functools import wraps
 from html import escape
 from http.client import HTTPException

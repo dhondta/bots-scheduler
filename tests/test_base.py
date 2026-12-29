@@ -84,9 +84,11 @@ def test_email_with_a_server():
     assert b"Subject: Subject" in message and b"text/html" in message
 
 
-def test_email_modules():
-    # in another process, as other modules used by the tests also import these
-    code = "import email.mime ; from core import base ; email.mime.multipart.MIMEMultipart, email.mime.text.MIMEText"
+def test_email_in_a_new_process():
+    # other modules used by the tests import those that send_mail of Tinyscript 2.0.0 forgot
+    code = "from unittest.mock import patch\nfrom core import base\nwith patch('smtplib.SMTP') as smtp:\n" \
+           "    base.send_mail('a@b.com', 'c@d.com', 'Subject', 'body', server=('localhost', 25))\n" \
+           "assert smtp.return_value.sendmail.called"
     src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
     subprocess.run([sys.executable, "-c", code], env=dict(os.environ, PYTHONPATH=src), check=True)
 
