@@ -38,6 +38,8 @@ Data file `ips.txt`:
 198.51.100.0/29
 ```
 
+**Criticity**: low.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -81,6 +83,8 @@ Data file `domains.txt`:
 example.com
 example.org
 ```
+
+**Criticity**: info.
 
 **Notification**: when something is found.
 
@@ -136,6 +140,8 @@ Data file `ips.txt`:
 192.0.2.11
 198.51.100.0/29
 ```
+
+**Criticity**: low for a host ; from low to high for its potential vulnerabilities, see [*Vulnerabilities*](risk.md#vulnerabilities).
 
 **Notification**: when something is found.
 
@@ -197,6 +203,8 @@ Data file `ips.txt`:
 198.51.100.0/29
 ```
 
+**Criticity**: low for a service ; high for a leak, unless LeakIX gives its severity.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -249,6 +257,8 @@ example.com
 example.org
 ```
 
+**Criticity**: low for a service ; high for a leak, unless LeakIX gives its severity.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -294,6 +304,8 @@ Data file `domains.txt`:
 example.com
 example.org
 ```
+
+**Criticity**: info.
 
 **Notification**: when something is found.
 
@@ -342,6 +354,8 @@ Data file `hosts.txt`:
 192.0.2.10
 www.example.com
 ```
+
+**Criticity**: low.
 
 **Notification**: when something is found.
 
@@ -399,6 +413,8 @@ Data file `networks.txt`:
 198.51.100.0/24
 ```
 
+**Criticity**: low.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -450,6 +466,8 @@ Data file `domains.txt`:
 example.com
 example.org
 ```
+
+**Criticity**: info.
 
 **Notification**: when something is found.
 
@@ -503,6 +521,8 @@ Data file `ips.txt`:
 192.0.2.11
 198.51.100.0/29
 ```
+
+**Criticity**: low.
 
 **Notification**: when something is found.
 

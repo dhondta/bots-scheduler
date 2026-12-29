@@ -6,7 +6,7 @@ These jobs run any command on the scheduling server and put its output in the re
     
     Any user of the Web interface could run any command with the rights of the server. These jobs are therefore **disabled**. For enabling one, set `'enabled'` to `True` in its `info` dictionary in `src/jobs/shell.py`, then restart the server. A [job of your own](../howto.md) that only runs one precise command is safer.
 
-A command that fails, i.e. with an exit code other than 0, makes the execution fail. Its error output is not in the report. As for any failure, a [notification](../server.md#notifications) is sent.
+A command that fails, i.e. with an exit code other than 0, makes the execution fail. Its error output is not in the report. As for any failure, a [notification](../server.md#notifications) is sent. These jobs have no [risk score](risk.md#risk-score), as nothing tells what a problem is in their output.
 
 ### Shell Command
 

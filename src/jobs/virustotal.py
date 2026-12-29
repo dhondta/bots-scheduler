@@ -15,6 +15,7 @@ class _Bot(BulkMixin, VirusTotalAPI):
 class VirusTotalHostsJob(JobBase):
     info = {
         'job_class_name': "VirusTotal - Malicious URLs of hosts check",
+        'criticity':      "high",
         'notes':          "This will list the URLs of IP addresses and domains that are detected as malicious on "
                           "VirusTotal. You must specify an API key (free) and a file with a list of IPv4 addresses and "
                           "domain names. The free API is limited to 4 requests per minute, for non-commercial use.",
@@ -43,6 +44,7 @@ class VirusTotalHostsJob(JobBase):
 class VirusTotalFilesJob(JobBase):
     info = {
         'job_class_name': "VirusTotal - Malicious files check",
+        'criticity':      "high",
         'notes':          "This will search VirusTotal for the hashes of files. You must specify an API key (free) "
                           "and a file with a list of MD5, SHA-1 or SHA-256 hashes. No file is sent. The free API is "
                           "limited to 4 requests per minute, for non-commercial use.",

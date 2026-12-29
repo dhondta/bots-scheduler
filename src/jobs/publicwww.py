@@ -14,6 +14,7 @@ class _Bot(BulkMixin, PublicWWWAPI):
 class PublicWWWJob(JobBase):
     info = {
         'job_class_name': "PublicWWW - Websites with a given source code",
+        'criticity':      "low",
         'notes':          "This will search for the websites whose source code matches the queries of the provided "
                           "file, one per line, e.g. for finding copies of your website from its analytics "
                           "identifier. You must specify the API token of a paid plan. Each query consumes your quota.",

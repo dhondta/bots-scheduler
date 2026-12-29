@@ -78,6 +78,10 @@ Tinyscript must be installed for this user and this Python, e.g. with a virtual 
 
 Get the new version with `git pull`, then run the launcher as usual: it updates the virtual environment.
 
+!!! note "Risk scores"
+    
+    The table `scheduler_risks` is created at the first start of a version with the [risk scores](jobs/risk.md). The executions made before have no score, hence the first risk reports only cover the newer ones.
+
 !!! warning "From version 1.3 or older"
     
     - The code is now in the `src` folder. If you changed a file, e.g. `jobs/shell.py` for enabling the shell commands, `git pull` may refuse to overwrite it: save your change with `git stash` before pulling, then restore it with `git stash pop`. Your own modules in the `jobs` folder can stay there, they are still loaded.
@@ -102,7 +106,7 @@ Everything is in the folder of the project:
 
 Path | Content
 --- | ---
-`datastore.db` | jobs, reports and logs, with SQLite
+`datastore.db` | jobs, reports, findings and logs, with SQLite
 `data` | data files
 `conf`, `.htpasswd` | settings and users
 your own folders | your [own jobs](howto.md)
@@ -128,6 +132,8 @@ The page does not load from another machine | open the port in the firewall ; fo
 The credentials are refused | restart the server after changing `.htpasswd`, and check that the passwords were hashed with bcrypt (`-B`)
 A job runs at the wrong hour | set the option [`--timezone`](server.md#scheduler)
 A job does not appear in the list of the classes | it is disabled, or its folder is missing in `--jobs`: look for *Cannot import package* in the output of the server
+No email is received | check that the server runs with `--smtp-profile`, then look for *Could not send email* in its output (see [*Notifications*](server.md#notifications)). The versions without the risk scores could not send any email, because of a bug in Tinyscript 2.0.0: get the last one
+The risk score is empty or 0 | see [what the score does not tell](jobs/risk.md#risk-score)
 A report shows `401` or `429` | see the [usual errors](jobs.md#reports)
 
 With `./bots-scheduler run --debug`, the server gives more details in its output.

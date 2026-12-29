@@ -31,6 +31,8 @@ www.example.com
 example.org
 ```
 
+**Criticity**: critical.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -84,6 +86,8 @@ Data file `hashes.txt`:
 44d88612fea8a8f36de82e1278abb02f
 ```
 
+**Criticity**: high.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -136,6 +140,8 @@ Data file `ips.txt`:
 192.0.2.11
 ```
 
+**Criticity**: high.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -181,6 +187,8 @@ Data file `indicators.txt`:
 example.org
 https://www.example.com/login
 ```
+
+**Criticity**: medium by default ; the risk given by Pulsedive is used.
 
 **Notification**: when something is found.
 
@@ -230,6 +238,8 @@ acme
 example.org
 ```
 
+**Criticity**: high.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -271,6 +281,8 @@ Data file `suppliers.txt`:
 acme
 ```
 
+**Criticity**: medium.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -305,6 +317,8 @@ Argument | Type | Example
 --- | --- | ---
 Country code, e.g. BE | text | `BE`
 Number of days | number, from 1 to 90 | `1`
+
+**Criticity**: info.
 
 **Notification**: when something is found.
 
@@ -352,6 +366,8 @@ Data file `hosts.txt`:
 example.com
 ```
 
+**Criticity**: high.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -394,6 +410,8 @@ Data file `hashes.txt`:
 # MD5, SHA-1 or SHA-256
 275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f
 ```
+
+**Criticity**: high.
 
 **Notification**: when something is found.
 

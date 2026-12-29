@@ -1,6 +1,11 @@
 """Tests for the module exposed to the jobs and for the configuration."""
 import configparser
+import os
 import pytest
+import socketserver
+import subprocess
+import sys
+import threading
 from core import base
 from core.settings import database_url
 from importlib import import_module
@@ -50,6 +55,40 @@ def test_email():
         assert send.call_args.kwargs['server'] == ("localhost", 25)
     finally:
         base._load_mail_config(None)
+
+
+class SMTPHandler(socketserver.StreamRequestHandler):
+    def handle(self):
+        self.wfile.write(b"220 ready\r\n")
+        for line in iter(self.rfile.readline, b""):
+            command = line.strip().upper()
+            if command == b"DATA":
+                self.wfile.write(b"354 go ahead\r\n")
+                self.server.messages.append(b"".join(iter(self.rfile.readline, b".\r\n")))
+            self.wfile.write(b"221 bye\r\n" if command == b"QUIT" else b"250 ok\r\n")
+            if command == b"QUIT":
+                return
+
+
+def test_email_with_a_server():
+    with socketserver.TCPServer(("127.0.0.1", 0), SMTPHandler) as server:
+        server.messages = []
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        config = configparser.ConfigParser()
+        config.read_dict({'test': {'hostname': "localhost", 'port': str(server.server_address[1]), 'from': "a@b.com",
+                                   'security': "unencrypted", 'to': "c@d.com"}})
+        with patch.object(base, "MAIL_CONFIG", config):
+            base.email("test", [base.Section("Subject"), base.Text("body")])
+        server.shutdown()
+    message, = server.messages
+    assert b"Subject: Subject" in message and b"text/html" in message
+
+
+def test_email_modules():
+    # in another process, as other modules used by the tests also import these
+    code = "import email.mime ; from core import base ; email.mime.multipart.MIMEMultipart, email.mime.text.MIMEText"
+    src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
+    subprocess.run([sys.executable, "-c", code], env=dict(os.environ, PYTHONPATH=src), check=True)
 
 
 @pytest.mark.parametrize("dbms", ["mysql", "postgresql"])

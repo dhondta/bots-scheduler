@@ -10,7 +10,7 @@ Bots Scheduler runs security checks at regular times, like Cron, and is managed 
 The Web interface has four sections:
 
 - *Jobs*: add, modify, pause, run or delete the scheduled jobs.
-- *Reports*: see the executions of the jobs and their reports.
+- *Reports*: see the executions of the jobs, their reports and their risk scores.
 - *Files*: manage the data files used by the jobs, e.g. lists of IP addresses or domains.
 - *Logs*: see who did what.
 
@@ -22,10 +22,15 @@ Which of our ports are open to the Internet? | [InternetDB](jobs/hosts.md#intern
 Do we have servers that we forgot? | [Cert Spotter](jobs/domains.md#cert-spotter), [DNSDB](jobs/domains.md#dnsdb), ...
 Is a certificate or a domain about to expire? | [Websites](jobs/websites.md#websites), [Domains](jobs/domains.md#domains)
 Were our accounts leaked? | [Have I Been Pwned?](jobs/leaks.md#have-i-been-pwned), [Intelligence X](jobs/leaks.md#intelligence-x), ...
+How bad is it, and is it getting better? | [Risk report](jobs/risk.md#the-report)
 What should we patch first? | [Vulnerabilities](jobs/vulnerabilities.md#vulnerabilities)
 Is one of our computers infected? | [GreyNoise](jobs/threats.md#greynoise), [abuse.ch](jobs/threats.md#abusech), ...
 Was one of our suppliers attacked? | [Ransomware.live](jobs/threats.md#ransomwarelive)
 Does somebody imitate us? | [Lookalike domains](jobs/domains.md#lookalike-domains), [PublicWWW](jobs/websites.md#publicwww)
+
+Each finding has a criticity, from which a [risk score](jobs/risk.md) is computed. The *Risk report* sends the overall score and all the findings by email, as often as you want:
+
+<p align="center"><img src="img/ui_risk.png" alt="Risk report"></p>
 
 See [*Installation*](install.md) for running it, then [*Using the Web interface*](usage.md) for a first job.
 
@@ -56,6 +61,7 @@ The remainder of this documentation is structured as follows:
 - [*Server tuning*](server.md): this section is more sysadmin-oriented and presents application's running options.
 - [*Using the Web interface*](usage.md): this section guides you for a first job.
 - [*Available jobs*](jobs.md): this section details each job, with its arguments, an example of data file and a sample report.
+- [*Risk score and report*](jobs/risk.md): this section explains the criticity of the findings, the risk score and how to get it by email.
 - [*The bots*](bots.md): this section presents the robots on which the jobs rely, with an example for each one.
 - [*Examples*](examples.md): this section gives sets of jobs for various needs and scripts for managing them.
 - [*How to make a job*](howto.md): this section is developer-oriented for defining a new job class.

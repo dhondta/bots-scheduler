@@ -37,9 +37,29 @@ def vulnerabilities_table(vulnerabilities, **columns):
     return [OrderedDict((k, r[k]) for k in r if any(x[k] != "" for x in rows)) for r in rows]
 
 
+def vulnerability_criticity(vulnerability):
+    """ Get the criticity according to the actual risk: known exploitation, then its probability, then severity. """
+    v = vulnerability
+    severity, cvss = (v.get('severity') or "").lower(), v.get('cvss') or 0
+    if v.get('exploited') or v.get('ransomware'):
+        return "critical"
+    if (v.get('epss') or 0) >= .1 or severity == "critical" or cvss >= 9:
+        return "high"
+    if severity == "high" or cvss >= 7 or not (severity or cvss):  # medium if unknown
+        return "medium"
+    return "low"
+
+
+def add_vulnerabilities(job, vulnerabilities, prefix=""):
+    """ Add vulnerabilities to the findings of a job. """
+    for v in vulnerabilities:
+        job.add_finding(prefix + v['id'], vulnerability_criticity(v), v.get('summary') or "")
+
+
 class VulnerabilitiesJob(JobBase):
     info = {
         'job_class_name': "Vulnerabilities - Sort by actual risk",
+        'criticity':      "medium",
         'notes':          "This will sort the vulnerabilities of the provided file: first those known to be exploited"
                           " (CISA KEV), then by probability of exploitation (EPSS), then by severity (NVD). A "
                           "notification is only sent when at least one is known to be exploited. The NVD API key is "
@@ -54,12 +74,14 @@ class VulnerabilitiesJob(JobBase):
             self._data = bot.from_list(*read_entries(cves_path))
             errors = bot.errors
         self._notify = any(v['exploited'] for v in self._data)
+        add_vulnerabilities(self, self._data)
         return findings("Vulnerabilities, the riskiest first", vulnerabilities_table(self._data), errors)
 
 
 class PackagesVulnerabilitiesJob(JobBase):
     info = {
         'job_class_name': "Vulnerabilities - Open source packages check",
+        'criticity':      "medium",
         'notes':          "This will search OSV for the known vulnerabilities of the packages of the provided file, "
                           "e.g. a requirements file or the output of 'pip freeze', then sort them by actual risk. "
                           "Only the packages with an exact version (name==version) are checked.",
@@ -83,12 +105,15 @@ class PackagesVulnerabilitiesJob(JobBase):
         fixed = lambda v: ", ".join("%s (fixed in %s)" % (p, ", ".join(f)) if f else p
                                     for p, f in v['packages'].items())
         table = vulnerabilities_table(self._data, Packages=fixed)
+        for v in self._data:
+            self.add_finding(v['id'], vulnerability_criticity(v), fixed(v))
         return findings("Vulnerable packages, the riskiest first", table, errors)
 
 
 class NewExploitedVulnerabilitiesJob(JobBase):
     info = {
         'job_class_name': "Vulnerabilities - Newly exploited in products",
+        'criticity':      "critical",
         'notes':          "This will list the vulnerabilities of the products of the provided file that were added to"
                           " the catalog of the CISA (KEV) during the last days, i.e. that are now known to be "
                           "exploited. The number of days should cover the time between two executions, e.g. 1 for a "
@@ -117,6 +142,7 @@ class NewExploitedVulnerabilitiesJob(JobBase):
 class ProductsVulnerabilitiesJob(JobBase):
     info = {
         'job_class_name': "Vulnerabilities - Riskiest of products",
+        'criticity':      "medium",
         'notes':          "This will list the 20 vulnerabilities of each product of the provided file that are the "
                           "most likely to be exploited, whatever the version, using CVEDB from Shodan. The products "
                           "are named as in the CPE dictionary, e.g. nginx or http_server.",
@@ -137,8 +163,10 @@ class ProductsVulnerabilitiesJob(JobBase):
             errors = api.errors
         products = OrderedDict()
         for product, found in self._data.items():
-            products[product] = vulnerabilities_table([{
+            rows = [{
                 'id': v['cve_id'], 'exploited': v.get('kev'), 'ransomware': v.get('ransomware_campaign') == "Known",
                 'epss': v.get('epss'), 'cvss': v.get('cvss'), 'summary': v.get('summary'),
-            } for v in found])
+            } for v in found]
+            products[product] = vulnerabilities_table(rows)
+            add_vulnerabilities(self, rows, product + " - ")
         return findings("Riskiest vulnerabilities of the products", products, errors)

@@ -12,6 +12,7 @@ USER_FIELDS = ['user', 'username', 'user-id']
 class DefaultCredentialsJob(JobBase):
     info = {
         'job_class_name': "Default credentials - Vendors check",
+        'criticity':      "low",
         'notes':          "This will list the publicly known default credentials of the vendors of the provided file,"
                           " to check that these were changed on your devices.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of vendors'}],

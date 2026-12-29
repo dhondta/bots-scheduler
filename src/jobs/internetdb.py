@@ -1,6 +1,6 @@
 """A job to check hosts using InternetDB, the free database of Shodan."""
 from botscheduler import *
-from jobs.vulnerabilities import vulnerabilities_table
+from jobs.vulnerabilities import vulnerabilities_table, vulnerability_criticity
 from pybots import InternetDBBot, VulnBot
 from pybots.core.utils.api import APIError
 
@@ -8,6 +8,7 @@ from pybots.core.utils.api import APIError
 class InternetDBJob(JobBase):
     info = {
         'job_class_name': "InternetDB - Hosts, open ports and vulnerabilities check",
+        'criticity':      "low",
         'notes':          "This will look hosts up in InternetDB, the free database of Shodan, updated weekly, then "
                           "sort their potential vulnerabilities by actual risk. You must specify a file with a list "
                           "of IP addresses or networks (in CIDR notation), up to 256 addresses. No API key is needed "
@@ -42,6 +43,11 @@ class InternetDBJob(JobBase):
             except APIError as e:  # the hosts are still worth being reported
                 entries = [{'id': i} for i in cves] + entries
                 errors['Risk of the vulnerabilities'] = str(e)
+        for ip, d in hosts.items():
+            self.add_finding(ip, details="Ports: " + d['Ports'])
+        for e in entries:  # one level lower, as these are only potential
+            level = {'critical': "high", 'high': "medium"}.get(vulnerability_criticity(e), "low")
+            self.add_finding(e['id'], level, "Potential, on " + ", ".join(affected[e['id']]))
         items = findings("Hosts found on InternetDB", hosts, errors)
         if entries:
             items[2:2] = [Section("Potential vulnerabilities, the riskiest first"),

@@ -57,7 +57,7 @@ $ ./bots-scheduler run --timezone Europe/Brussels         # schedules in local t
 
 ## Notifications
 
-The scheduler can be tuned to send email notifications when tasks give an output. You can tune this by specifying an SMTP configuration in the INI format and one or more SMTP profiles, as defined in the SMTP configuration. These profiles are the section titles of the INI configuration.
+The scheduler can be tuned to send email notifications when a job finds something or fails, and periodic [risk reports](jobs/risk.md#the-report). You can tune this by specifying an SMTP configuration in the INI format and one or more SMTP profiles, as defined in the SMTP configuration. These profiles are the section titles of the INI configuration.
 
 Option | Description | Default
 --- | --- | ---
@@ -103,9 +103,9 @@ this sends the reports to the security team:
 $ ./bots-scheduler run --smtp-profile security-team
 ```
 
-With several profiles, e.g. `--smtp-profile security-team managers`, each one gets the reports of all the jobs.
+With several profiles, e.g. `--smtp-profile security-team managers`, each one gets the reports of all the jobs, including the risk reports. A profile sends to one address: use a mailing list for more people.
 
-A report is sent when the job found something, and a short message when it failed (see [*Notifications*](jobs.md#notifications) for the details). To try it, run the job [*New breaches*](jobs/leaks.md#have-i-been-pwned-new-breaches) with 90 days: it needs no data file and always finds something. If nothing is received, look for *Could not send email* in the output of the server.
+A report is sent when the job found something, and a short message when it failed (see [*Notifications*](jobs.md#notifications) for the details). To try it, run the job [*New breaches*](jobs/leaks.md#have-i-been-pwned-new-breaches) with 90 days: it needs no data file and always finds something. The job [*Risk report*](jobs/risk.md#the-report) sends an email in any case. If nothing is received, look for *Could not send email* in the output of the server.
 
 ## Backend database
 
@@ -119,6 +119,7 @@ Option | Description | Default
 `--jobs-table` | jobs table name | `scheduler_jobs`
 `--files-table` | data files table name | `scheduler_files`
 `--logs-table` | logs table name | `scheduler_jobauditlog`
+`--risks-table` | findings and risk scores table name | `scheduler_risks`
 
 !!! note "Database INI configuration fields"
     

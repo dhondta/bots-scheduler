@@ -48,6 +48,7 @@ class TestApi(ServerTestCase):
         assert "a" in json.loads(e.pop('result'))
         assert e.pop('hostname') and e.pop('pid') == os.getpid()
         assert e == {'execution_id': r['execution_id'], 'state': "succeeded", 'task_id': None,
+                     'risk_score': None, 'criticity': None, 'findings': None,
                      'job': dict(CRON, job_id=jid, name="test", task_name=SAMPLE + "TokensJob", pub_args=["a"], week="*")}
 
     def test_scheduled_execution(self):

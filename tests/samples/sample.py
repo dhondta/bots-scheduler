@@ -19,6 +19,17 @@ class FailingJob(Parent):
         raise ValueError("<b>failed</b>")
 
 
+class FindingsJob(JobBase):
+    info = {'job_class_name': "Findings", 'criticity': "high",
+            'arguments': [{'type': 'string', 'description': 'Found'}, {'type': 'string', 'description': 'Criticity'}]}
+
+    @report
+    def run(self, found, criticity="", **kwargs):
+        for title in found.split():
+            self.add_finding(title, criticity or None, "<details>")
+        return findings("Findings", found.split(), {'other': "unreachable"})
+
+
 class TokensJob(JobBase):
     info = {'job_class_name': "Tokens", 'arguments': [{'type': 'list', 'description': 'Tokens'}],
             'report_title': "Tokens"}

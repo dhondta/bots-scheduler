@@ -74,6 +74,7 @@ class TestJob(JobBase):
         'arguments':         [],
         'example_arguments': "",
         'report_title':      "An example report",
+        'criticity':         "medium",
         'enabled':           True,
     }
 
@@ -95,6 +96,7 @@ For the job information, note that:
 - `job_class_name` is displayed in the dropdown list when adding or modifying a job. Beware of name clashes as multiple classes can be defined at different locations, thus having a unique job class string (e.g. `jobs.shell.ShellCommand` and `my-jobs-folder.myjob.ShellCommand`) while being displayed as the same name in the WUI.
 - `arguments` is a list of dictionaries, one per argument, with the `type` and `description` fields (see [*Arguments*](#arguments)). The descriptions are displayed in the WUI as help when adding or modifying a job.
 - `report_title` holds a static report title but can be omitted if the first return value of the `run` method is itself a title report object.
+- `criticity` is the level of what the job finds: `info`, `low`, `medium` (default), `high` or `critical` (see [*Criticity*](#criticity)).
 - `enabled` is `True` by default for any job class. It can thus be omitted for enabled jobs but must be included for disabling one (e.g. `shell.RawShellCommand`).
 
 !!! note "Jobs visibility"
@@ -128,6 +130,53 @@ A `string` with `'optional': True` can be left empty in the WUI. Put it last and
               {'type': 'string', 'description': 'API key', 'optional': True}],
 [...]
 def run(self, domains_path, api_key="", **kwargs):
+```
+
+## Criticity
+
+The [risk score](jobs/risk.md#risk-score) of an execution is computed from its findings. By default, these are the rows of the data given to `findings`, or else of `self._data`, with the criticity of the job class. There is none when the job sets `self._notify` to `False`.
+
+For choosing what is a finding, or for a criticity that depends on it, use `self.add_finding(title, criticity=None, details="")`:
+
+```python
+"""A job to check the free space of folders."""
+import shutil
+from botscheduler import *
+
+
+class DiskJob(JobBase):
+    info = {
+        'job_class_name': "Disk - Free space",
+        'notes':          "This will check the free space of the folders of the provided file.",
+        'criticity':      "low",
+        'arguments':      [{'type': 'file', 'description': 'Path to the list of folders'}],
+    }
+
+    @report
+    def run(self, folders_path, **kwargs):
+        used, errors = check_each(shutil.disk_usage, read_entries(folders_path))
+        self._data = {folder: "%d%%" % (100 * u.used / u.total) for folder, u in used.items()}
+        for folder, u in used.items():
+            if u.used > .8 * u.total:
+                self.add_finding(folder, "high" if u.used > .95 * u.total else None, "used at " + self._data[folder])
+        self._notify = any(u.used > .8 * u.total for u in used.values())
+        return findings("Used space", self._data, errors)
+```
+
+- Keep the same title for the same finding, as the risk report uses it for merging the executions. Put what changes in the details, e.g. a number of days.
+- Call it for each problem only: what is fine must not be a finding.
+- Do not put secrets in it, as the findings are stored in the database and sent by email.
+- `None` is the criticity of the job class.
+
+To change the criticity of an available job, make a job class that inherits from it, in your own folder. It replaces the original one in the list. The jobs that use the original class are then hidden but still run: delete them first, then add them again with the new class.
+
+```python
+from botscheduler import *
+from jobs.websites import SecurityHeadersJob
+
+
+class OurHeadersJob(SecurityHeadersJob):
+    info = dict(SecurityHeadersJob.info, criticity="medium")
 ```
 
 ## Report objects
@@ -183,7 +232,7 @@ These modules can be put as is in a [folder of jobs](#overview), e.g. `myjobs`.
 
 ### Check several items at the same time
 
-`check_each` runs a function on 10 items at a time. When it raises an `OSError` or a `ValueError`, the item is listed in *Could not be checked*. This job checks that some TCP ports are open and only sends a notification when one is closed:
+`check_each` runs a function on 10 items at a time. When it raises an `OSError` or a `ValueError`, the item is listed in *Could not be checked*. This job checks that some TCP ports are open and only sends a notification when one is closed. As the report also lists the open ones, `add_finding` tells which ones count for the [risk score](#criticity):
 
 ```python
 """A job to check that services are reachable."""
@@ -203,6 +252,7 @@ def _connect(service):
 class ServicesJob(JobBase):
     info = {
         'job_class_name': "Services - Availability check",
+        'criticity':      "high",
         'notes':          "This will connect to the services of the provided file, given as host:port.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of services'}],
     }
@@ -210,6 +260,9 @@ class ServicesJob(JobBase):
     @report
     def run(self, services_path, **kwargs):
         self._data, errors = check_each(_connect, read_entries(services_path))
+        for service, state in self._data.items():
+            if state == "Closed":
+                self.add_finding(service, details="Closed")
         self._notify = "Closed" in self._data.values() or len(errors) > 0
         return findings("Services", self._data, errors)
 ```
@@ -227,6 +280,7 @@ from pybots import WiGLEAPI
 class CityNetworksJob(JobBase):
     info = {
         'job_class_name': "WiGLE - Open networks of a city",
+        'criticity':      "info",
         'notes':          "This will list the wireless networks without encryption of a city.",
         'arguments':      [{'type': 'string', 'description': 'WiGLE API name'},
                            {'type': 'string', 'description': 'WiGLE API token'},
@@ -257,6 +311,7 @@ from pybots import InternetDBBot
 class UnexpectedPortsJob(JobBase):
     info = {
         'job_class_name': "InternetDB - Unexpected open ports",
+        'criticity':      "high",
         'notes':          "This will list the open ports of the provided hosts, except the allowed ones.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of IP addresses or networks'},
                            {'type': 'string', 'description': 'Allowed ports, e.g. 80,443'}],
@@ -292,6 +347,7 @@ STATE = Path("known-hosts.json")
 class NewHostsJob(JobBase):
     info = {
         'job_class_name': "Cert Spotter - New hosts",
+        'criticity':      "info",
         'notes':          "This will list the hosts that were not in the certificates at the previous execution.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of domain names'}],
     }
@@ -350,10 +406,13 @@ $ .venv/bin/python
 >>> from core import base
 >>> sys.modules['botscheduler'] = base
 >>> from myjobs.services import ServicesJob
->>> print(ServicesJob("job", "execution").run("data/services.txt"))
+>>> job = ServicesJob("job", "execution")
+>>> print(job.run("data/services.txt"))
+>>> job.risk_score, job.findings
+(50, [{'title': 'mail.example.com:25', 'criticity': 'high', 'details': 'Closed'}])
 ```
 
-This prints the HTML of the report. No email is sent, as no profile is loaded.
+This prints the HTML of the report, then its risk score and findings. No email is sent, as no profile is loaded.
 
 ## Robot classes
 

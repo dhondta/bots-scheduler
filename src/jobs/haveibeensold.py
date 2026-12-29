@@ -6,6 +6,7 @@ from pybots import HaveIBeenSoldBot
 class HaveIBeenSoldJob(JobBase):
     info = {
         'job_class_name': "Have I Been Sold - Emails check",
+        'criticity':      "medium",
         'notes':          "This will perform a search on HaveIBeenSold? against the provided file with a list of "
                           "emails that could have been sold to third parties.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of emails'}],

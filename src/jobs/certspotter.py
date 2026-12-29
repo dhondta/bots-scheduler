@@ -10,6 +10,7 @@ API_KEY = {'type': 'string', 'description': 'Cert Spotter API key', 'optional': 
 class CertSpotterCertificatesJob(JobBase):
     info = {
         'job_class_name': "Cert Spotter - New certificates check",
+        'criticity':      "low",
         'notes':          "This will list the certificates recently issued for the domains of the provided file and "
                           "for their subdomains. The number of days should cover the time between two executions, "
                           "e.g. 1 for a daily job. The API key is optional but allows more requests.",
@@ -34,6 +35,7 @@ class CertSpotterCertificatesJob(JobBase):
 class CertSpotterHostsJob(JobBase):
     info = {
         'job_class_name': "Cert Spotter - Hosts enumeration from certificates",
+        'criticity':      "info",
         'notes':          "This will list the hostnames contained in the unexpired certificates of the domains of the"
                           " provided file. The API key is optional but allows more requests.",
         'arguments':      [DOMAINS, API_KEY],

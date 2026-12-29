@@ -42,6 +42,7 @@ class _DNSDBJob(JobBase):
 class DNSDBSubdomainsJob(_DNSDBJob):
     info = {
         'job_class_name': "DNSDB - Subdomains enumeration",
+        'criticity':      "info",
         'notes':          "This will list the names of the domains of the provided file that were seen in the DNS "
                           "during the last days. You must specify an API key. Each domain consumes a query.",
         'arguments':      [API_KEY, {'type': 'file', 'description': 'Path to the list of domain names'}, DAYS],
@@ -56,6 +57,7 @@ class DNSDBSubdomainsJob(_DNSDBJob):
 class DNSDBAddressesJob(_DNSDBJob):
     info = {
         'job_class_name': "DNSDB - Names pointing to addresses",
+        'criticity':      "info",
         'notes':          "This will list the names that pointed to your IP addresses during the last days, e.g. for "
                           "finding forgotten or unexpected ones. You must specify an API key and a file with a list "
                           "of IP addresses or networks (in CIDR notation) of any size. Each one consumes a query.",

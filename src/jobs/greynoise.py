@@ -6,6 +6,7 @@ from pybots import GreyNoiseBot
 class GreyNoiseJob(JobBase):
     info = {
         'job_class_name': "GreyNoise - Hosts scanning the Internet check",
+        'criticity':      "high",
         'notes':          "This will check whether your IP addresses were seen scanning the Internet, which is a sign"
                           " of compromise. You must specify a file with a list of IP addresses or networks (in CIDR "
                           "notation), up to 256 addresses. The free searches are limited to about 50 addresses per "

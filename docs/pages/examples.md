@@ -20,6 +20,7 @@ Job | Data file | Schedule | Why
 [Newly exploited vulnerabilities](jobs/vulnerabilities.md#vulnerabilities-newly-exploited-in-products) | `products.txt`, 1 day | `30 7 * * *` | patch at once
 [Email spoofing protection](jobs/domains.md#domains-email-spoofing-protection-check) | `domains.txt` | `15 9 * * mon` | block the emails sent in your name
 [Lookalike domains](jobs/domains.md#lookalike-domains-registered-domains-check) | `domains.txt` | `0 2 * * sun` | prepare for phishing
+[Risk report](jobs/risk.md#the-report) | 7 days | `0 10 * * mon` | get the score and the findings of all these jobs by email
 
 The [script below](#add-many-jobs-at-once) adds them all.
 
@@ -50,6 +51,18 @@ Job | Schedule | What to do with the result
 ### Follow the suppliers
 
 Put their names in `suppliers.txt`, then schedule [recent victims](jobs/threats.md#ransomwarelive-recent-victims-check) every 8 hours. Before signing with a new one, run [all victims](jobs/threats.md#ransomwarelive-all-victims-search) and [breached domains](jobs/leaks.md#have-i-been-pwned-breached-domains-check) once with *Custom Run*.
+
+### Report the risk
+
+Several [risk reports](jobs/risk.md#the-report) can be scheduled, each one with its own frequency:
+
+For | Schedule | Number of days | Why
+--- | --- | --- | ---
+the technical team | `0 8 * * mon-fri` | 3 | fix the new findings ; 3 days so that Monday covers the weekend
+a weekly meeting | `0 10 * * mon` | 7 | choose what to fix first
+the management | `0 8 1 * *` | 31 | compare the score with the previous month
+
+Schedule them after the jobs that they gather, so that they hold their last results. Each selected [SMTP profile](server.md#notifications) gets all of them: use the rules of your mailbox, e.g. on the subject *Risk score*, for forwarding some to other people.
 
 ## Scripts
 
@@ -97,6 +110,7 @@ JOBS = [
      "30 7 * * *"),
     ("Email spoofing", "jobs.domains.EmailProtectionJob", ["domains.txt"], "15 9 * * mon"),
     ("Lookalike domains", "jobs.lookalike.LookalikeDomainsJob", ["domains.txt"], "0 2 * * sun"),
+    ("Weekly risk report", "jobs.risk.RiskReportJob", [7], "0 10 * * mon"),
 ]
 
 existing = {job['name'] for job in call("GET", "jobs")['jobs']}
@@ -175,6 +189,59 @@ for execution in call("GET", "executions", params={'time_range_start': start})['
         name = re.sub(r"\W+", "-", execution['job']['name'] + "-" + execution['scheduled_time'][:16])
         (folder / (name + ".html")).write_text(json.loads(execution['result']), encoding="utf-8")
 print(len(list(folder.iterdir())), "reports")
+```
+
+### Export the findings
+
+`export_findings.py` writes the findings of the last week in a CSV file, e.g. for a spreadsheet or a ticketing tool. A finding seen several times is only written once, as it was the last time:
+
+```python
+import csv
+from datetime import datetime, timedelta, timezone
+from scheduler import call
+
+FIELDS = ["criticity", "job", "title", "details", "last_seen"]
+
+start = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+found = {}
+for execution in call("GET", "executions", params={'time_range_start': start})['executions']:  # the last one first
+    for finding in execution['findings'] or []:
+        found.setdefault((execution['job']['job_id'], finding['title']),
+                         dict(finding, job=execution['job']['name'], last_seen=execution['updated_time'][:10]))
+with open("findings.csv", "w", newline="", encoding="utf-8") as f:
+    writer = csv.DictWriter(f, FIELDS)
+    writer.writeheader()
+    writer.writerows(found.values())
+print(len(found), "findings")
+```
+
+### Watch the risk with a monitoring tool
+
+`check_risk.py` follows the convention of the [plugins of Nagios](https://nagios-plugins.org/doc/guidelines.html), that many tools support: its exit code is 0 when all is fine, 1 for a warning and 2 for a critical state. It takes the last score of each job during the last 7 days:
+
+```python
+import sys
+from datetime import datetime, timedelta, timezone
+from scheduler import call
+
+start = (datetime.now(timezone.utc) - timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+scores = {}
+for execution in call("GET", "executions", params={'time_range_start': start})['executions']:  # the last one first
+    if execution['risk_score'] is not None:
+        scores.setdefault(execution['job']['name'], execution['risk_score'])
+if not scores:
+    print("UNKNOWN - no score")
+    sys.exit(3)
+name, score = max(scores.items(), key=lambda x: x[1])
+state = 2 if score >= 75 else 1 if score >= 50 else 0
+print("%s - %s: %d/100 | risk=%d;50;75;0;100" % (["OK", "WARNING", "CRITICAL"][state], name, score, score))
+sys.exit(state)
+```
+
+```sh
+$ python check_risk.py ; echo $?
+WARNING - TLS certificates: 50/100 | risk=50;50;75;0;100
+1
 ```
 
 ### List the jobs that fail

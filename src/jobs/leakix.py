@@ -26,6 +26,17 @@ def _table(events, *fields):
     return list(rows.values())
 
 
+def _add_findings(job, hosts):
+    for entry, d in hosts.items():
+        for name, level in [('Leaks', "high"), ('Services', None)]:
+            for row in d.get(name, []):
+                severity = (row.get('Severity') or "").lower()
+                job.add_finding("%s - %s:%s - %s" % (entry, row['Host'], row['Port'], row.get('Source') or
+                                                     row.get('Software') or row.get('Protocol') or "unknown service"),
+                                severity if severity in ["medium", "high", "critical"] else level,
+                                "Leak" if name == 'Leaks' else "Exposed service")
+
+
 def _format(found):
     d = OrderedDict()
     if found['leaks']:
@@ -38,6 +49,7 @@ def _format(found):
 class LeakIXHostsJob(JobBase):
     info = {
         'job_class_name': "LeakIX - Hosts, exposed services and leaks check",
+        'criticity':      "low",
         'notes':          "This will look hosts up on LeakIX. You must specify an API key (free) and a file with a "
                           "list of IP addresses or networks (in CIDR notation) to check for, up to 256 addresses.",
         'arguments':      [API_KEY, {'type': 'file', 'description': 'Path to the list of IP addresses or networks'}],
@@ -48,12 +60,15 @@ class LeakIXHostsJob(JobBase):
         with LeakIXBot(api_key) as bot:
             self._data = bot.hosts_from_list(*read_entries(ips_path))
             errors = bot.errors
-        return findings("Hosts found on LeakIX", {h: _format(d) for h, d in sort_hosts(self._data).items()}, errors)
+        hosts = {h: _format(d) for h, d in sort_hosts(self._data).items()}
+        _add_findings(self, hosts)
+        return findings("Hosts found on LeakIX", hosts, errors)
 
 
 class LeakIXDomainsJob(JobBase):
     info = {
         'job_class_name': "LeakIX - Domains, exposed services and leaks check",
+        'criticity':      "low",
         'notes':          "This will look domains up on LeakIX, with their subdomains. You must specify an API key "
                           "(free) and a file with a list of domain names to check for.",
         'arguments':      [API_KEY, {'type': 'file', 'description': 'Path to the list of domain names'}],
@@ -64,12 +79,15 @@ class LeakIXDomainsJob(JobBase):
         with LeakIXBot(api_key) as bot:
             self._data = bot.domains_from_list(*read_entries(domains_path))
             errors = bot.errors
-        return findings("Domains found on LeakIX", {h: _format(d) for h, d in sorted(self._data.items())}, errors)
+        domains = {h: _format(d) for h, d in sorted(self._data.items())}
+        _add_findings(self, domains)
+        return findings("Domains found on LeakIX", domains, errors)
 
 
 class LeakIXSubdomainsJob(JobBase):
     info = {
         'job_class_name': "LeakIX - Subdomains enumeration",
+        'criticity':      "info",
         'notes':          "This will list the subdomains known by LeakIX. You must specify an API key (free) and a "
                           "file with a list of domain names.",
         'arguments':      [API_KEY, {'type': 'file', 'description': 'Path to the list of domain names'}],

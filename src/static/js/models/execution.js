@@ -75,6 +75,20 @@ define(['config',
     },
 
     /**
+     * Returns the html string for the risk score of this execution.
+     *
+     * @return {string} html string, empty if this execution did not look for findings.
+     */
+    getRiskHTMLString: function() {
+      var score = this.get('risk_score'), criticity = this.get('criticity');
+      if (score === null || score === undefined) {
+        return '';
+      }
+      return '<span title="' + criticity + '">' + score + '<span class="risk-bar"><span class="risk-' + criticity +
+          '" style="width:' + Math.max(score, 4) + '%"></span></span></span>';
+    },
+
+    /**
      * Returns the scheduled time string.
      *
      * @return {string} scheduled time string.

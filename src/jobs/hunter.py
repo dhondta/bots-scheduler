@@ -6,6 +6,7 @@ from pybots import HunterBot
 class HunterEmailsJob(JobBase):
     info = {
         'job_class_name': "Hunter - Public email addresses of domains",
+        'criticity':      "info",
         'notes':          "This will list the professional email addresses found on public web pages for the domains "
                           "of the provided file, i.e. those exposed to phishing. You must specify an API key (free) "
                           "and the maximum number of addresses per domain. The free accounts can only get 10 of them.",

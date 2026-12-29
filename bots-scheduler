@@ -95,6 +95,7 @@ if __name__ == "__main__":
     db.add_argument("--jobs-table", default="scheduler_jobs", help="jobs table name")
     db.add_argument("--files-table", default="scheduler_files", help="data files table name")
     db.add_argument("--logs-table", default="scheduler_jobauditlog", help="logs table name")
+    db.add_argument("--risks-table", default="scheduler_risks", help="findings and risk scores table name")
     # 4. APScheduler settings
     aps = run.add_argument_group("APScheduler options")
     aps.add_argument("--no-job-coalesce", dest="job_coal", action="store_false",

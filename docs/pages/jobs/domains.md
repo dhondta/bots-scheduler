@@ -30,6 +30,8 @@ example.com
 example.org
 ```
 
+**Criticity**: low.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -73,6 +75,8 @@ Data file `domains.txt`:
 example.com
 example.org
 ```
+
+**Criticity**: info.
 
 **Notification**: when something is found.
 
@@ -131,6 +135,8 @@ example.com
 example.org
 ```
 
+**Criticity**: info.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -173,6 +179,8 @@ Data file `networks.txt`:
 ```
 192.0.2.0/24
 ```
+
+**Criticity**: info.
 
 **Notification**: when something is found.
 
@@ -224,6 +232,8 @@ example.com
 example.org
 example.be
 ```
+
+**Criticity**: high.
 
 **Notification**: only when a domain has expired or expires within the given number of days.
 
@@ -277,6 +287,8 @@ example.org
 example.net
 ```
 
+**Criticity**: medium.
+
 **Notification**: only when there is a problem.
 
 ??? example "Add it with the REST API"
@@ -328,6 +340,8 @@ Data file `domains.txt`:
 ```
 example.com
 ```
+
+**Criticity**: medium.
 
 **Notification**: when something is found.
 
@@ -383,6 +397,8 @@ example.com
 example.org
 ```
 
+**Criticity**: info.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -423,6 +439,8 @@ Data file `websites.txt`:
 ```
 www.example.com
 ```
+
+**Criticity**: info.
 
 **Notification**: when something is found.
 

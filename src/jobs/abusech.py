@@ -6,6 +6,7 @@ from pybots import AbuseCHBot
 class AbuseCHJob(JobBase):
     info = {
         'job_class_name': "abuse.ch - Hosts linked to malware check",
+        'criticity':      "critical",
         'notes':          "This will search URLhaus and ThreatFox for malicious URLs and indicators of compromise. "
                           "You must specify an Auth-Key (free) and a file with a list of IP addresses, hostnames and "
                           "domains to check for.",
@@ -38,6 +39,7 @@ class AbuseCHJob(JobBase):
 class AbuseCHFilesJob(JobBase):
     info = {
         'job_class_name': "abuse.ch - Malicious files check",
+        'criticity':      "high",
         'notes':          "This will search URLhaus and ThreatFox for the hashes of files. You must specify an Auth-"
                           "Key (free) and a file with a list of MD5 or SHA-256 hashes to check for.",
         'arguments':      [{'type': 'string', 'description': 'abuse.ch Auth-Key'},

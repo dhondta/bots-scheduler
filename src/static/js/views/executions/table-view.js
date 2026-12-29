@@ -51,10 +51,10 @@ define(['utils',
 
       this.table = $('#executions-table').dataTable({
         // Sorted by last updated time
-        'order': [[3, 'desc']],
+        'order': [[4, 'desc']],
         // Disable sorting on result column
         "columnDefs": [
-          { "orderable": false, "className": "table-result-column", "width": "20px", "targets": 5 }
+          { "orderable": false, "className": "table-result-column", "width": "20px", "targets": 6 }
         ]
       });
 
@@ -109,6 +109,7 @@ define(['utils',
         data.push([
           execution.getNameHTMLString(),
           execution.getStatusHTMLString(),
+          execution.getRiskHTMLString(),
           execution.getScheduledAtString(),
           execution.getFinishedAtString(),
           execution.getDescription(),
