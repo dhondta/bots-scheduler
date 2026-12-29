@@ -120,6 +120,7 @@ Option | Description | Default
 `--files-table` | data files table name | `scheduler_files`
 `--logs-table` | logs table name | `scheduler_jobauditlog`
 `--risks-table` | findings and risk scores table name | `scheduler_risks`
+`--settings-table` | settings table name | `scheduler_settings`
 
 !!! note "Database INI configuration fields"
     

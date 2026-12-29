@@ -26,6 +26,7 @@ How bad is it, and is it getting better? | [Risk report](jobs/risk.md#the-report
 What should we patch first? | [Vulnerabilities](jobs/vulnerabilities.md#vulnerabilities)
 Is one of our computers infected? | [GreyNoise](jobs/threats.md#greynoise), [abuse.ch](jobs/threats.md#abusech), ...
 Was one of our suppliers attacked? | [Ransomware.live](jobs/threats.md#ransomwarelive)
+Who is attacked in our sector? | [Ransomware.live](jobs/threats.md#ransomwarelive-new-victims-of-your-sector)
 Does somebody imitate us? | [Lookalike domains](jobs/domains.md#lookalike-domains), [PublicWWW](jobs/websites.md#publicwww)
 
 Each finding has a criticity, from which a [risk score](jobs/risk.md) is computed. The *Risk report* sends the overall score and all the findings by email, as often as you want:

@@ -64,6 +64,12 @@ the management | `0 8 1 * *` | 31 | compare the score with the previous month
 
 Schedule them after the jobs that they gather, so that they hold their last results. Each selected [SMTP profile](server.md#notifications) gets all of them: use the rules of your mailbox, e.g. on the subject *Risk score*, for forwarding some to other people.
 
+### Follow the attacks in your sector
+
+1. Set your sectors and countries in the [profile of your organization](organization.md), in the *Settings* section.
+2. Schedule [*New victims of your sector*](jobs/threats.md#ransomwarelive-new-victims-of-your-sector) every day, with 1 day.
+3. When a group comes back several times, look for its usual ways in and check that you are protected against them.
+
 ## Scripts
 
 These Python scripts need [Requests](https://requests.readthedocs.io/) (`pip install requests`) and share this module, saved as `scheduler.py`:

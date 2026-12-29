@@ -166,7 +166,7 @@ Argument | Type | Example
 --- | --- | ---
 Number of days | number, from 1 to 90 | `1`
 
-**Criticity**: info.
+**Criticity**: info ; critical if the breach concerns one of [your domains](../organization.md).
 
 **Notification**: when something is found.
 

@@ -28,5 +28,6 @@ class LookalikeDomainsJob(JobBase):
                 ('Domain', d['domain']), ('Algorithm', d['fuzzer']),
                 ('Addresses', _records(d, 'dns_a', 'dns_aaaa')), ('Mail servers', _records(d, 'dns_mx')),
                 ('Name servers', _records(d, 'dns_ns')),
-            ]) for d in sorted(lookalikes, key=lambda d: d['domain'])]
+            ]) for d in sorted(lookalikes, key=lambda d: d['domain']) if not organization.owns(d['domain'])]
+        self._notify = any(domains.values())
         return findings("Registered lookalike domains", domains)

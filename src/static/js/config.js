@@ -13,6 +13,7 @@ define([], function() {
     'jobs_url': urlPrefix + '/jobs',
     'executions_url': urlPrefix + '/executions',
     'files_url': urlPrefix + '/files',
-    'logs_url': urlPrefix + '/logs'
+    'logs_url': urlPrefix + '/logs',
+    'organization_url': urlPrefix + '/organization'
   };
 });

@@ -12,6 +12,7 @@ Bots Scheduler runs security checks at regular times, like Cron, and is managed 
 - **Schedule** jobs with the syntax of Cron, pause them or run them at once.
 - **Read the reports** in the browser, or get them by email.
 - **Follow the risk**: each finding has a criticity, from which a score is computed. Get the overall score and all the findings by email every day, week or month.
+- **[Describe your organization](https://bots-scheduler.readthedocs.io/en/latest/organization.html)** (sectors of activity, countries, domains, ...) for highlighting what concerns it.
 - **Manage the data files** (IP addresses, domains, emails, ...) used by the jobs.
 - **Protect** the interface with an authentication proxy over HTTPS, and keep audit logs with the username.
 - **Extend** it with your own jobs, written as small Python classes.
@@ -55,7 +56,7 @@ Domains | expiration, protection against email spoofing (SPF, DMARC) | available
 [Netlas](https://netlas.io) | open ports and software of hosts | available, about 50 free requests per day, for non-commercial use
 [PublicWWW](https://publicwww.com) | websites with a given source code, e.g. copies of yours | needs a paid plan
 [Pulsedive](https://pulsedive.com) | risk of IP addresses, domains and URLs | available, more requests with an API key
-[Ransomware.live](https://www.ransomware.live) | organizations claimed as victims by ransomware groups, victims of a country | available, for personal use
+[Ransomware.live](https://www.ransomware.live) | organizations claimed as victims by ransomware groups, victims of a country or of your sector | available, for personal use
 [SecurityTrails](https://securitytrails.com) | subdomains, current and past addresses of hosts | needs an API key
 [Shodan](https://www.shodan.io) | open ports and services of IP addresses, subdomains | needs an API key ; subdomains need a paid plan
 [VirusTotal](https://www.virustotal.com) | malicious URLs of hosts, malicious files | needs a free API key, for non-commercial use

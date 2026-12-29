@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from tornado.web import Application
 
 from . import settings
+from .base import organization
 from .files import FilesHandler
 from .handlers import *
 from .scheduler import Scheduler
@@ -21,6 +22,11 @@ class Server:
     def __init__(self):
         self.scheduler = Scheduler()
         self.scheduler.datastore.reset_datafiles()
+        try:
+            organization.load(self.scheduler.datastore.get_setting("organization"))
+        except ValueError as e:  # e.g. a value that was removed from a list
+            logger.error("The profile of the organization is ignored, please save it again (%s)", e)
+            organization.load()
         self.executor = ThreadPoolExecutor(settings.MAX_WORKERS)
         self.application = Application(
             [("/", IndexHandler)] +
@@ -29,7 +35,7 @@ class Server:
                 ("files", FilesHandler),
                 ("jobs", JobsHandler),
             ] for suffix in ["", "/(.*)"]] +
-            [(API + "logs", AuditLogsHandler)],
+            [(API + "logs", AuditLogsHandler), (API + "organization", OrganizationHandler)],
             debug=settings.DEBUG,
             static_path=settings.STATIC_DIR_PATH,
             template_path=settings.STATIC_DIR_PATH,

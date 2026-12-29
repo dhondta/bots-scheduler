@@ -160,6 +160,11 @@ class TestRiskReport(ServerTestCase):
         assert subject == "Risk score: 1/100 (low)" and "previous period: <b>75/100</b> (critical)" in html
         assert self.report(1)[0] == "Risk score: 1/100 (low)"
 
+    def test_name_of_the_organization(self):
+        with patch.object(base.organization, "name", "A&B"):
+            subject, html = self.report()
+        assert subject == "A&amp;B - Risk score: 0/100 (info)" and "<h2>A&amp;B - Risk score" in html
+
     def test_maximum(self):
         risk = import_module("jobs.risk")
         self.execute(SAMPLE, "a b c", "")
