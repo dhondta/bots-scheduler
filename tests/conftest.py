@@ -18,7 +18,7 @@ from core.settings import configure
 configure(Namespace(debug=False, port=18888, jobs=["jobs", "tests.samples"], data_dir=os.path.join(TEMP, "data"),
                     timezone="UTC", dbms="sqlite", db_config=config, db_profile="sqlite", jobs_table="t_jobs",
                     executions_table="t_executions", files_table="t_files", logs_table="t_logs", risks_table="t_risks",
-                    tp_size=2, job_max=3,
+                    settings_table="t_settings", tp_size=2, job_max=3,
                     job_coal=True, job_misfire=3600, tworkers=3, static_path=os.path.join(ROOT, "src", "static")))
 
 from core import base, settings

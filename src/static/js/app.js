@@ -12,7 +12,8 @@ require.config({
     'files-view': 'views/files/files-view',
     'files-collection': 'models/files',
     'logs-view': 'views/logs/logs-view',
-    'logs-collection': 'models/logs'
+    'logs-collection': 'models/logs',
+    'settings-view': 'views/settings/settings-view'
   },
   shim: {
     'backbone': {
@@ -24,8 +25,9 @@ require.config({
 
 require(['jobs-view', 'executions-view', 'files-view', 'logs-view',
          'jobs-collection', 'executions-collection', 'files-collection', 'logs-collection',
-         'backbone'], function(JobsView, ExecutionsView, FilesView, LogsView,
-                               JobsCollection, ExecutionsCollection, FilesCollection, LogsCollection) {
+         'settings-view', 'backbone'], function(JobsView, ExecutionsView, FilesView, LogsView,
+                               JobsCollection, ExecutionsCollection, FilesCollection, LogsCollection,
+                               SettingsView) {
   'use strict';
   var jobsCollection = new JobsCollection();
   new JobsView({collection: jobsCollection});
@@ -35,6 +37,7 @@ require(['jobs-view', 'executions-view', 'files-view', 'logs-view',
   new FilesView({collection: filesCollection});
   var logsCollection = new LogsCollection();
   new LogsView({collection: logsCollection});
+  var settingsView = new SettingsView();
 
   var AppRouter = Backbone.Router.extend({
     routes: {
@@ -44,12 +47,13 @@ require(['jobs-view', 'executions-view', 'files-view', 'logs-view',
       'executions/:eid': 'executionsRoute',
       'files': 'filesRoute',
       'logs': 'logsRoute',
+      'settings': 'settingsRoute',
       '*actions': 'defaultRoute'
     }
   });
 
   var switchTab = function(switchTo) {
-    var pages = ['jobs', 'executions', 'files', 'logs'];
+    var pages = ['jobs', 'executions', 'files', 'logs', 'settings'];
     _.each(pages, function(page) {
       $('#' + page + '-page-sidebar').hide();
       $('#' + page + '-page-content').hide();
@@ -84,6 +88,10 @@ require(['jobs-view', 'executions-view', 'files-view', 'logs-view',
   appRouter.on('route:logsRoute', function() {
     switchTab('logs');
     logsCollection.getLogs();
+  });
+  appRouter.on('route:settingsRoute', function() {
+    switchTab('settings');
+    settingsView.load();
   });
   appRouter.on('route:defaultRoute', function(actions) {
     // Anything else defaults to jobs view

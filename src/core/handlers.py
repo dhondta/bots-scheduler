@@ -7,11 +7,21 @@ from html import escape
 from tornado.ioloop import IOLoop
 from tornado.web import HTTPError, RequestHandler, removeslash
 
+from .base import organization
 from .datastore import job_to_dict, now
+from .organization import FIELDS, Organization
 from .scheduler import CRON_FIELDS, get_available_jobs, run_job
+from .vocabularies import COUNTRIES, SECTORS
 
 
-__all__ = ["AuditLogsHandler", "BaseHandler", "ExecutionsHandler", "IndexHandler", "JobsHandler"]
+__all__ = ["AuditLogsHandler", "BaseHandler", "ExecutionsHandler", "IndexHandler", "JobsHandler", "OrganizationHandler"]
+
+
+def _diff(old, new, fields):
+    """ Describe the differences for the audit logs, as HTML since the Web interface displays it as is. """
+    return "".join('<b>%s</b>: <font color="red">%s</font> => <font color="green">%s</font><br>' %
+                   (field, escape(str(old[field])), escape(str(new[field])))
+                   for field in fields if old[field] != new[field])
 
 
 class BaseHandler(RequestHandler):
@@ -133,11 +143,7 @@ class JobsHandler(BaseHandler):
         except (TypeError, ValueError):
             raise HTTPError(400, reason="Bad schedule or parameter")
         new = self._build_job(self._get_job(job_id))
-        # the Web interface displays this description as HTML
-        diff = "".join('<b>%s</b>: <font color="red">%s</font> => <font color="green">%s</font><br>' %
-                       (field, escape(str(old[field])), escape(str(new[field])))
-                       for field in ["name", "job_class_string", "pub_args", "minute", "hour", "day", "month",
-                                     "day_of_week"] if old[field] != new[field])
+        diff = _diff(old, new, ["name", "job_class_string", "pub_args", "minute", "hour", "day", "month", "day_of_week"])
         self.datastore.add_audit_log(job_id, name, "modified", self.username, diff)
 
     def _pause_job(self, job_id):
@@ -242,7 +248,7 @@ class AuditLogsHandler(BaseHandler):
         self.finish({'logs': await self._get_range(self._get_logs)})
 
     def _get_logs(self, start, end):
-        """Get the logs related to the data files ("main"), to the enabled jobs and to the deleted jobs whose class is
+        """Get the logs related to the data files and settings ("main"), to the enabled jobs and to the deleted jobs whose class is
         enabled."""
         classes = {j['job_class_string'] for j in get_available_jobs()}
         ids = {"main"} | {j.id for j in self.scheduler.get_enabled_jobs()}
@@ -257,3 +263,44 @@ class AuditLogsHandler(BaseHandler):
             if enabled:
                 logs.append(log)
         return logs
+
+
+class OrganizationHandler(BaseHandler):
+    def _finish(self):
+        self.finish({
+            'organization': organization.to_dict(),
+            'vocabularies': {
+                'sectors': [dict(s._asdict(), value=value) for value, s in SECTORS.items()],
+                'countries': [{'value': value, 'label': label} for value, label in COUNTRIES.items()],
+            },
+        })
+
+    def get(self):
+        """Get the profile of the organization and the values allowed for its fields.
+
+        GET /api/v1/organization
+        """
+        self._finish()
+
+    def _save(self, values):
+        old, new = organization.to_dict(), Organization()
+        new.load(values)  # validated first, so that the database always holds a valid profile
+        new = new.to_dict()
+        diff = _diff(old, new, FIELDS)
+        if diff:
+            self.datastore.set_setting("organization", new)
+            organization.load(new)
+            self.datastore.add_audit_log("main", "Organization", "settings modified", self.username, diff)
+
+    async def put(self):
+        """Replace the profile of the organization ; the missing fields are emptied.
+
+        PUT /api/v1/organization
+        """
+        try:
+            await self._run(self._save, json.loads(self.request.body))
+        except ValueError as e:
+            # not given as the reason of the response, as it holds a value of the user
+            self.set_status(400)
+            return self.finish({'error': "Bad JSON data" if isinstance(e, (UnicodeError, json.JSONDecodeError)) else str(e)})
+        self._finish()

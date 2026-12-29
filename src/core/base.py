@@ -38,7 +38,7 @@ DEFAULTS = {
     'criticity':         "medium",
     'enabled':           True,
 }
-# profile set by the launcher
+# profile of the organization, set by the server from the database
 organization = Organization()
 MAIL_CONFIG = None
 MAIL_PROFILES = []

@@ -66,7 +66,7 @@ Schedule them after the jobs that they gather, so that they hold their last resu
 
 ### Follow the attacks in your sector
 
-1. Set your sectors and countries in the [profile of your organization](server.md#organization), then restart the server.
+1. Set your sectors and countries in the [profile of your organization](organization.md), in the *Settings* section.
 2. Schedule [*New victims of your sector*](jobs/threats.md#ransomwarelive-new-victims-of-your-sector) every day, with 1 day.
 3. When a group comes back several times, look for its usual ways in and check that you are protected against them.
 

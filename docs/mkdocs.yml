@@ -10,6 +10,7 @@ nav:
   - Home: index.md
   - Installation: install.md
   - Using the Web interface: usage.md
+  - Your organization: organization.md
   - Available jobs:
     - Overview: jobs.md
     - Risk score and report: jobs/risk.md

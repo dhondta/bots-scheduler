@@ -193,3 +193,8 @@ body {
 .risk-medium   {background-color: orange;}
 .risk-high     {background-color: red;}
 .risk-critical {background-color: darkred;}
+
+/* Settings */
+.settings-form {
+  max-width: 700px;
+}

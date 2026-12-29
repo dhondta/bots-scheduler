@@ -19,6 +19,7 @@ EXECUTIONS_TABLENAME  = "scheduler_execution"
 FILES_TABLENAME       = "scheduler_files"
 AUDIT_LOGS_TABLENAME  = "scheduler_jobauditlog"
 RISKS_TABLENAME       = "scheduler_risks"
+SETTINGS_TABLENAME    = "scheduler_settings"
 
 # scheduler settings
 TIMEZONE              = "UTC"
@@ -62,6 +63,7 @@ def configure(namespace):
         FILES_TABLENAME=ns.files_table,
         AUDIT_LOGS_TABLENAME=ns.logs_table,
         RISKS_TABLENAME=ns.risks_table,
+        SETTINGS_TABLENAME=ns.settings_table,
         TIMEZONE=ns.timezone,
         THREAD_POOL_SIZE=ns.tp_size,
         JOB_MAX_INSTANCES=ns.job_max,

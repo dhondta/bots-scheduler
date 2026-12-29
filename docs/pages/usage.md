@@ -69,4 +69,8 @@ The data files are listed with their description and number of entries. For chan
 
 <p align="center"><img src="img/ui_logs.png" alt="Audit logs"></p>
 
-The audit logs tell who added, modified, paused, resumed, ran or deleted a job or a data file, with the former and the new values.
+The audit logs tell who added, modified, paused, resumed, ran or deleted a job or a data file, or changed the settings, with the former and the new values.
+
+## Settings
+
+This section holds the [profile of your organization](organization.md): names, domains, sectors of activity and countries. It is used for highlighting what concerns you in the reports.

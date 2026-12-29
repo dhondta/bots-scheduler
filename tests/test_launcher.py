@@ -12,10 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def launch(tmp_path):
     shutil.copy(os.path.join(ROOT, "bots-scheduler"), tmp_path)
     os.mkdir(tmp_path / "conf")
-    os.makedirs(tmp_path / "src" / "core")
-    for f in ["__init__.py", "organization.py"]:
-        shutil.copy(os.path.join(ROOT, "src", "core", f), tmp_path / "src" / "core")
-    for f in ["db.ini.template", "organization.ini.template", "smtp.ini.template"]:
+    for f in ["db.ini.template", "smtp.ini.template"]:
         shutil.copy(os.path.join(ROOT, "conf", f), tmp_path / "conf")
 
     def _run(*args, code=0):
@@ -29,7 +26,7 @@ def launch(tmp_path):
 
 def test_reset_on_fresh_clone(launch):
     launch("reset")
-    for f in ["db.ini", "organization.ini", "smtp.ini"]:
+    for f in ["db.ini", "smtp.ini"]:
         assert (launch.path / "conf" / f).read_text() == (launch.path / "conf" / (f + ".template")).read_text()
     assert os.listdir(launch.path / "data") == []
 
@@ -53,13 +50,6 @@ def test_bad_profiles(launch):
     assert "does not exist" in launch("run", "--db-profile", "unknown", code=1)
     (launch.path / "conf" / "db.ini").write_text("[custom]\nfile_path = custom.db\n")
     assert "should have 'dbms' defined" in launch("run", "--db-profile", "custom", code=1)
-
-
-def test_bad_organization(launch):
-    (launch.path / "conf" / "organization.ini").write_text("[organization]\nsectors = magic\n")
-    output = launch("run", code=1)
-    assert "bad sector 'magic'" in output and "healthcare" in output
-    assert not (launch.path / ".venv").exists()  # checked before the long operations
 
 
 @pytest.mark.parametrize("uid, hint", [(1000, "-m pip install -r requirements.txt"), (0, "without sudo")])

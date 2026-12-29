@@ -222,7 +222,7 @@ In the lists of organizations, an entry is the name or the domain of an organiza
     
     The free API is not for corporate or business use.
 
-When the [profile of your organization](../server.md#organization) is set, the reports have a column *Relevance* that raises the criticity of the victim, if it is lower:
+When the [profile of your organization](../organization.md) is set, the reports have a column *Relevance* that raises the criticity of the victim, if it is lower:
 
 Relevance | Criticity | When
 --- | --- | ---
@@ -352,7 +352,7 @@ Number of days | number, from 1 to 90 | `1`
 
 ### Ransomware.live - New victims of your sector
 
-It lists the victims with the same sector of activity as your organization, whatever their country, discovered during the last days. The sectors must be set in the [profile of your organization](../server.md#organization), otherwise the job fails. It needs no data file.
+It lists the victims with the same sector of activity as your organization, whatever their country, discovered during the last days. The sectors must be set in the [profile of your organization](../organization.md), otherwise the job fails. It needs no data file.
 
 The service only provides the last 100 victims, i.e. a few days: prefer a daily job. The report tells when these do not cover the whole period.
 

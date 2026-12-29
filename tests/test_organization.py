@@ -1,80 +1,122 @@
 """Tests for the profile of the organization and its use by the jobs."""
 import configparser
-import os
+import json
 import pytest
 from core import base
-from core.organization import SECTORS, Organization
+from core.organization import Organization
+from core.vocabularies import COUNTRIES, SECTORS
 from importlib import import_module
 from unittest.mock import patch
-from .test_jobs import ago, answers, data, fake, run
+from .test_jobs import ago, data, fake, run
+from .test_server import ServerTestCase
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROFILE = {'name': "ACME 100% <&>", 'aliases': "Acmesoft, Road Runner Ltd", 'domains': "Example.com,\nexample.org.",
-           'sectors': "healthcare, Retail", 'countries': "be, FR"}
-
-
-def config(**fields):
-    c = configparser.ConfigParser()
-    c.read_dict({'organization': {k: v.replace("%", "%%") for k, v in fields.items()}})
-    return c
+PROFILE = {'name': " ACME  <&>", 'aliases': ["Acmesoft", "Road Runner Ltd", "", "Acmesoft"],
+           'domains': ["Example.com", "example.org.", "example.com"], 'sectors': ["healthcare", "retail"],
+           'countries': ["BE", "US"]}
 
 
 @pytest.fixture
 def profile():
-    base.organization.load(config(**PROFILE))
+    base.organization.load(PROFILE)
     yield base.organization
     base.organization.load()
 
 
 def test_empty_profile():
-    c = configparser.ConfigParser()
-    c.read(os.path.join(ROOT, "conf", "organization.ini.template"))
-    for organization in [Organization(), base.organization]:
-        organization.load(c)
-        assert not any([organization.name, organization.aliases, organization.domains, organization.sectors,
-                        organization.countries])
-        assert not organization.owns("example.com") and not organization.owns(None)
-        assert not organization.is_named("ACME") and not organization.is_named("")
-        assert not organization.in_sector("Healthcare") and not organization.in_country("")
+    o = Organization()
+    assert not any(o.to_dict().values()) and o.activities == []
+    assert not o.owns("example.com") and not o.owns(None) and not o.is_named("ACME") and not o.is_named("")
+    assert not o.in_sector("Healthcare") and not o.in_country("")
 
 
-def test_template_lists_the_sectors():
-    for path in [("conf", "organization.ini.template"), ("docs", "pages", "server.md")]:
-        with open(os.path.join(ROOT, *path), encoding="utf-8") as f:
-            text = f.read()
-        assert all(s in text for s in SECTORS)
+def test_vocabularies():
+    known = {"Agriculture and Food Production", "Education", "Energy & Utilities", "Financial Services",
+             "Government & Defense", "Healthcare", "Hospitality", "Manufacturing", "Professional Services",
+             "Retail & E-Commerce", "Technology", "Transportation"}
+    assert {n for s in SECTORS.values() for n in s.ransomwarelive} == known
+    misp = [n for s in SECTORS.values() for n in s.misp]
+    assert len(misp) == len(set(misp)) and len(SECTORS) == 34 and len(COUNTRIES) == 250
+    assert len(set(COUNTRIES.values())) == 250 and all(len(c) == 2 and c.isupper() for c in COUNTRIES)
 
 
 def test_profile():
-    o, c = Organization(), configparser.ConfigParser()
-    c.read_string("[organization]\nname = ACME 100%\n")  # not an interpolation
-    o.load(c)
-    assert o.name == "ACME 100%"
-    o.load(config(**PROFILE))
-    assert o.domains == ["example.com", "example.org"] and o.countries == ["BE", "FR"]
+    o = Organization()
+    o.load(PROFILE)
+    assert o.to_dict() == {'name': "ACME <&>", 'aliases': ["Acmesoft", "Road Runner Ltd"],
+                           'domains': ["example.com", "example.org"], 'sectors': ["healthcare", "retail"],
+                           'countries': ["BE", "US"]}
     assert o.owns("example.com") and o.owns("WWW.example.org.") and not o.owns("badexample.com")
     assert not o.owns("example.com.evil.net")
     assert o.is_named("the road runner LTD") and o.is_named("Acmesoft") and not o.is_named("Acmesoftware")
-    assert o.in_sector("Healthcare") and o.in_sector("Retail & E-Commerce") and not o.in_sector("Technology")
-    assert o.in_country("be") and not o.in_country("US")
+    assert o.activities == ["Healthcare", "Retail & E-Commerce"]
+    # names of STIX, MISP and Ransomware.live
+    assert all(map(o.in_sector, ["healthcare", "Health", "Healthcare", "eCommerce"])) and not o.in_sector("Technology")
+    assert o.in_country("be") and not o.in_country("FR")
 
 
-@pytest.mark.parametrize("field,value", [
-    ("domains", "https://example.com"), ("domains", "example"), ("sectors", "magic"), ("countries", "Belgium"),
-    ("sector", "healthcare"),
-])
-def test_bad_profile(field, value):
+BAD_PROFILES = [
+    {'domains': ["https://example.com"]}, {'domains': ["example"]}, {'domains': "example.com"}, {'sectors': ["magic"]},
+    {'countries': ["Belgium"]}, {'countries': [1]}, {'sectors': [["healthcare"]]}, {'sector': ["healthcare"]},
+    {'name': ["ACME"]}, {'name': "A" * 201}, {'aliases': ["a"] * 501}, ["name"], "ACME", 1,
+]
+
+
+@pytest.mark.parametrize("values", BAD_PROFILES)
+def test_bad_profile(values):
     o = Organization()
-    o.load(config(name="ACME"))
+    o.load({'name': "ACME"})
     with pytest.raises(ValueError):
-        o.load(config(**{field: value}))
+        o.load(values)
     assert o.name == "ACME"
+
+
+class TestSettings(ServerTestCase):
+    def tearDown(self):
+        self.sched.datastore.set_setting("organization", {})
+        super().tearDown()
+        base.organization.load()
+
+    def logs(self):
+        return [l for l in self.api("logs")['logs'] if l['event'] == "settings modified"]
+
+    def test_organization(self):
+        r, n = self.api("organization"), len(self.logs())
+        assert not any(r['organization'].values())
+        assert {'value': "BE", 'label': "Belgium"} in r['vocabularies']['countries']
+        sector = [s for s in r['vocabularies']['sectors'] if s['value'] == "financial-services"][0]
+        assert "Bank" in sector['misp'] and sector['ransomwarelive'] == ["Financial Services"]
+        saved = self.api("organization", "PUT", PROFILE)['organization']
+        assert saved['name'] == "ACME <&>" and saved == self.api("organization")['organization']
+        assert base.organization.owns("www.example.com")  # used by the jobs without restarting
+        self.api("organization", "PUT", PROFILE)  # not logged again, as nothing changes
+        logs = self.logs()
+        assert len(logs) == n + 1 and logs[0]['user'] == "alice" and "ACME &lt;&amp;&gt;" in logs[0]['description']
+        # kept after a restart
+        base.organization.load()
+        from core.server import Server
+        assert Server().scheduler.datastore.get_setting("organization") == saved == base.organization.to_dict()
+
+    def test_bad_values(self):
+        self.api("organization", "PUT", {'name': "ACME"})
+        for values in BAD_PROFILES + [None]:
+            if values is None:
+                self.api("organization", "PUT", b"\xff{", 400)
+            else:
+                r = self.api("organization", "PUT", json.dumps(values), 400)
+                assert json.loads(r.body)['error']
+        assert self.api("organization")['organization']['name'] == "ACME"
+
+    def test_bad_stored_profile(self):
+        self.sched.datastore.set_setting("organization", {'sectors': ["removed"]})
+        from core.server import Server
+        Server()
+        assert not any(base.organization.to_dict().values())
 
 
 def victims():
     return [{'victim': name, 'domain': domain, 'group': "g", 'activity': activity, 'country': country,
              'discovered': ago(age)} for name, domain, activity, country, age in [
-        ("Hospital", "h.be", "Healthcare", "BE", 1), ("Shop", "s.us", "Retail & E-Commerce", "US", 1),
+        ("Hospital", "h.be", "Healthcare", "BE", 1), ("Shop", "s.fr", "Retail & E-Commerce", "FR", 1),
         ("Bank", "b.be", "Financial Services", "BE", 1), ("Someone", "https://www.example.com/x", "Not Found", "", 1),
         ("Old", "o.be", "Healthcare", "BE", 6)]]
 
@@ -91,9 +133,10 @@ def test_ransomware_sector(profile):
         assert {f['title']: f['criticity'] for f in job.findings} == {'Hospital': "medium", 'Shop': "low"}
         assert "Same sector and country" in html and "Healthcare, Retail &amp; E-Commerce" in html and "Old" not in html
         assert "only the last" not in html and "only the last 5 victims" in run(rl.RansomwareSectorJob, 7)[0]
-        profile.load()
-        with pytest.raises(ValueError):
-            execute(rl.RansomwareSectorJob, 3)
+        for sectors in [[], ["non-profit"]]:  # none, no equivalent
+            profile.load({'sectors': sectors})
+            with pytest.raises(ValueError):
+                execute(rl.RansomwareSectorJob, 3)
 
 
 def test_ransomware_relevance(profile, data):

@@ -43,6 +43,7 @@
             <li id="executions-tab"><a href="#executions">Reports</a></li>
             <li id="files-tab"><a href="#files">Files</a></li>
             <li id="logs-tab"><a href="#logs">Logs</a></li>
+            <li id="settings-tab"><a href="#settings">Settings</a></li>
             <li class="dropdown">
                 <a href="#" class="dropdown-toggle" data-toggle="dropdown">Docs <i class="caret"></i></a>
                 <ul class="dropdown-menu">
@@ -155,6 +156,16 @@
                         <button class=" form-control btn btn-primary" id="logs-filter-button">Refresh</button>
                     </div>
                 </div> <!-- logs-page-sidebar -->
+
+                <div id="settings-page-sidebar" style="display:none">
+                    <div class="panel panel-default">
+                        <div class="panel-heading">Organization</div>
+                        <div class="panel-body">
+                            <small>This profile highlights what concerns you in the results. All the fields are optional. It is never sent to the services queried by the jobs, but appears in the reports.<br><br>
+                            <a href="https://bots-scheduler.readthedocs.io/en/latest/organization.html" target="_blank">Documentation</a></small>
+                        </div>
+                    </div>
+                </div> <!-- settings-page-sidebar -->
             </div>
 
 
@@ -243,6 +254,38 @@
                         </div>
                     </div>
                 </div> <!-- logs-page-content -->
+
+                <div id="settings-page-content" style="display:none">
+                    <h2 class="sub-header">Organization</h2>
+                    <form role="form" id="organization-form" class="settings-form">
+                        <div class="form-group">
+                            <label for="organization-name">Name</label>
+                            <input type="text" class="form-control" id="organization-name" maxlength="200" placeholder="ACME">
+                            <span class="help-block">Shown in the risk reports and recognized among the victims of ransomware.</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="organization-aliases">Other names</label>
+                            <textarea class="form-control" id="organization-aliases" rows="3" placeholder="ACME Hospitals"></textarea>
+                            <span class="help-block">Brands or subsidiaries, one per line. Choose specific names, as they are searched as whole words.</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="organization-domains">Domains</label>
+                            <textarea class="form-control" id="organization-domains" rows="3" placeholder="example.com"></textarea>
+                            <span class="help-block">One per line, without <code>www</code> ; their subdomains are included.</span>
+                        </div>
+                        <div class="form-group">
+                            <label for="organization-sectors">Sectors of activity</label>
+                            <select multiple id="organization-sectors"></select>
+                            <span class="help-block">Sectors of STIX 2.1 ; the names used by MISP can also be searched. <span id="organization-activities"></span></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="organization-countries">Countries</label>
+                            <select multiple id="organization-countries"></select>
+                        </div>
+                        <div class="alert alert-danger" id="organization-error" role="alert" style="display:none"></div>
+                        <button type="submit" class="btn btn-primary" disabled>Save</button>
+                    </form>
+                </div> <!-- settings-page-content -->
             </div>
         </div>
     </div>

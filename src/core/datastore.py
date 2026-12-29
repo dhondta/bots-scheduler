@@ -32,6 +32,7 @@ AUDIT_EVENTS = {
     5: "custom_run",
     6: "file added",
     7: "file deleted",
+    8: "settings modified",
 }
 STATE_IDS = {v: k for k, v in EXECUTION_STATES.items()}
 EVENT_IDS = {v: k for k, v in AUDIT_EVENTS.items()}
@@ -133,6 +134,10 @@ class Datastore(SQLAlchemyJobStore):
             Column('score', Integer, nullable=False),
             Column('findings', Text().with_variant(mysql.LONGTEXT, "mysql"), nullable=False),  # JSON
             Column('unchecked', Integer, nullable=False))  # number of entries that could not be checked
+        self.settings = Table(
+            settings.SETTINGS_TABLENAME, metadata,
+            Column('name', String(191), primary_key=True),
+            Column('value', Text().with_variant(mysql.LONGTEXT, "mysql"), nullable=False))  # JSON
         metadata.create_all(self.engine)
 
     def start(self, scheduler, alias):
@@ -271,7 +276,7 @@ class Datastore(SQLAlchemyJobStore):
     def add_audit_log(self, job_id, job_name, event, user="", description=""):
         """Insert an audit log.
 
-        :param str job_id:      job identifier ("main" for the events related to data files)
+        :param str job_id:      job identifier ("main" for the events related to data files and settings)
         :param str job_name:    job name
         :param str event:       one of AUDIT_EVENTS
         :param str user:        username
@@ -292,6 +297,19 @@ class Datastore(SQLAlchemyJobStore):
             'description': row.description,
         } for row in self._select_range(self.audit_logs, t.created_time, start, end,
                                         t.created_time)]
+
+    # settings
+    def get_setting(self, name, default=None):
+        """Get a setting made in the Web interface."""
+        for row in self._select(select(self.settings.c.value).where(self.settings.c.name == name)):
+            return json.loads(row.value)
+        return default
+
+    def set_setting(self, name, value):
+        """Set a setting, given as a value that can be converted to JSON."""
+        with self.engine.begin() as connection:
+            connection.execute(self.settings.delete().where(self.settings.c.name == name))
+            connection.execute(self.settings.insert().values(name=name, value=json.dumps(value)))
 
     # data files
     def add_datafile(self, filename, user=None):

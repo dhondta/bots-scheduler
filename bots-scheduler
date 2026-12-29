@@ -82,9 +82,6 @@ if __name__ == "__main__":
                       note="the server then only listens on 127.0.0.1, on port+1")
     base.add_argument("-p", "--port", type=ts.port_number, default=8888, help="server's port number",
                       note="this will be the listening port of the proxy, this of the scheduler will be port+1")
-    base.add_argument("--organization", default="conf/organization.ini", type=ts.ini_config,
-                      help="INI configuration file with the profile of your organization",
-                      note="name, aliases, domains, sectors and countries, used for putting the results in context")
     # 2. notification settings
     notify = run.add_argument_group("notification options")
     notify.add_argument("--smtp-config", default="conf/smtp.ini", type=ts.ini_config,
@@ -99,6 +96,7 @@ if __name__ == "__main__":
     db.add_argument("--files-table", default="scheduler_files", help="data files table name")
     db.add_argument("--logs-table", default="scheduler_jobauditlog", help="logs table name")
     db.add_argument("--risks-table", default="scheduler_risks", help="findings and risk scores table name")
+    db.add_argument("--settings-table", default="scheduler_settings", help="settings table name")
     # 4. APScheduler settings
     aps = run.add_argument_group("APScheduler options")
     aps.add_argument("--no-job-coalesce", dest="job_coal", action="store_false",
@@ -130,7 +128,7 @@ if __name__ == "__main__":
     reset.add_argument("--db-config", default="conf/db.ini", type=ts.ini_config, help="DB INI configuration file")
     reset.add_argument("--db-profile", default="sqlite", help="DB profile to be selected from the configuration file")
     # prepare the configuration files from the templates, if they do not exist yet (they are validated with the arguments)
-    for conf in ["conf/db.ini", "conf/organization.ini", "conf/smtp.ini"]:
+    for conf in ["conf/db.ini", "conf/smtp.ini"]:
         if not os.path.exists(conf) and os.path.exists(conf + ".template"):
             shutil.copy(conf + ".template", conf)
     # initialization and logging configuration
@@ -151,13 +149,6 @@ if __name__ == "__main__":
         sys.exit(1)
     # handle the selected command
     if args.command == "run":
-        sys.path.insert(0, os.path.abspath(SOURCE_PATH))
-        from core.organization import Organization  # this module has no dependency
-        try:
-            Organization().load(args.organization)
-        except ValueError as e:
-            logger.critical("Bad profile of the organization: %s" % e)
-            sys.exit(1)
         logger.info("Setting up the virtual environment...")
         try:
             setup_venv(args.dbms, args.no_venv_cache, args.verbose)
@@ -165,12 +156,11 @@ if __name__ == "__main__":
             logger.critical("Could not install the requirements in the virtual environment")
             sys.exit(1)
         with VirtualEnv(VENV_NAME):
-            sys.path.insert(0, os.path.abspath(SOURCE_PATH))  # before the packages of the virtual environment
+            sys.path.insert(0, os.path.abspath(SOURCE_PATH))
             from core import base
             from core.server import run_server
             from core.settings import configure
             configure(args)
-            base.organization.load(args.organization)
             base._load_mail_config(args.smtp_config, *(args.smtp_profile or []))
             sys.modules['botscheduler'] = base
             if not args.local:

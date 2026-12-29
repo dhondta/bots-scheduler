@@ -12,7 +12,7 @@ Bots Scheduler runs security checks at regular times, like Cron, and is managed 
 - **Schedule** jobs with the syntax of Cron, pause them or run them at once.
 - **Read the reports** in the browser, or get them by email.
 - **Follow the risk**: each finding has a criticity, from which a score is computed. Get the overall score and all the findings by email every day, week or month.
-- **Describe your organization** (sectors of activity, countries, domains, ...) for highlighting what concerns it.
+- **[Describe your organization](https://bots-scheduler.readthedocs.io/en/latest/organization.html)** (sectors of activity, countries, domains, ...) for highlighting what concerns it.
 - **Manage the data files** (IP addresses, domains, emails, ...) used by the jobs.
 - **Protect** the interface with an authentication proxy over HTTPS, and keep audit logs with the username.
 - **Extend** it with your own jobs, written as small Python classes.
@@ -143,7 +143,7 @@ The [documentation](https://bots-scheduler.readthedocs.io/en/latest/) explains h
 - [follow the risk](https://bots-scheduler.readthedocs.io/en/latest/jobs/risk.html): criticity of the findings, score and periodic report
 - [use the bots](https://bots-scheduler.readthedocs.io/en/latest/bots.html) on their own
 - [cover common needs](https://bots-scheduler.readthedocs.io/en/latest/examples.html): exposure of a network, leaks, phishing, suppliers, ...
-- [tune the server](https://bots-scheduler.readthedocs.io/en/latest/server.html): profile of your organization, database (SQLite, MySQL or PostgreSQL), email notifications, certificate, ...
+- [tune the server](https://bots-scheduler.readthedocs.io/en/latest/server.html): database (SQLite, MySQL or PostgreSQL), email notifications, certificate, ...
 - [make a job](https://bots-scheduler.readthedocs.io/en/latest/howto.html)
 - [use the REST API](https://bots-scheduler.readthedocs.io/en/latest/api.html)
 - [contribute](https://bots-scheduler.readthedocs.io/en/latest/contributing.html)

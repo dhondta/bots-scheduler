@@ -1,23 +1,17 @@
 """Profile of the organization that uses the application, for putting the results of the jobs in context."""
 import re
 
+from .vocabularies import COUNTRIES, SECTORS
 
-# sectors of activity, with their names on Ransomware.live
-SECTORS = {
-    'agriculture':           "Agriculture and Food Production",
-    'education':             "Education",
-    'energy':                "Energy & Utilities",
-    'financial-services':    "Financial Services",
-    'government':            "Government & Defense",
-    'healthcare':            "Healthcare",
-    'hospitality':           "Hospitality",
-    'manufacturing':         "Manufacturing",
-    'professional-services': "Professional Services",
-    'retail':                "Retail & E-Commerce",
-    'technology':            "Technology",
-    'transportation':        "Transportation",
-}
+
 FIELDS = ["name", "aliases", "domains", "sectors", "countries"]
+MAX_ITEMS, MAX_LENGTH = 500, 200
+
+
+def _clean(value):
+    if not isinstance(value, str) or len(value) > MAX_LENGTH:
+        raise ValueError("bad value '%s', should be a text of at most %d characters" % (str(value)[:50], MAX_LENGTH))
+    return " ".join(value.split())
 
 
 class Organization:
@@ -25,33 +19,43 @@ class Organization:
     def __init__(self):
         self.load()
 
-    def load(self, config=None, section="organization"):
-        """Set the profile from a configuration.
+    def load(self, values=None):
+        """Set the profile, replacing the current one.
 
-        :param config:      ConfigParser instance ; the profile is reset if None
-        :param str section: section of the configuration
+        :param dict values: values by field (see FIELDS) ; those that are missing are emptied
         :raises ValueError: if a value is not valid ; the profile is then not modified
         """
-        values = {}
-        if config is not None and config.has_section(section):
-            values = dict(config.items(section, raw=True))  # raw=True: no interpolation, as a name can contain "%"
-            unknown = [k for k in values if k not in FIELDS and k not in config.defaults()]
-            if unknown:
-                raise ValueError("unknown field '%s', should be one of: %s" % (unknown[0], ", ".join(FIELDS)))
-        split = lambda field: [v.strip() for v in re.split(r"[,\n]", values.get(field) or "") if v.strip()]
-        domains = [d.lower().rstrip(".") for d in split("domains")]
-        sectors, countries = [s.lower() for s in split("sectors")], [c.upper() for c in split("countries")]
-        for domain in domains:
+        values = {} if values is None else values
+        if not isinstance(values, dict):
+            raise ValueError("bad profile, should hold the fields: " + ", ".join(FIELDS))
+        for field in values:
+            if field not in FIELDS:
+                raise ValueError("unknown field '%s', should be one of: %s" % (field, ", ".join(FIELDS)))
+        new = {'name': _clean(values.get('name') or "")}
+        for field in FIELDS[1:]:
+            items = values.get(field) or []
+            if not isinstance(items, list) or len(items) > MAX_ITEMS:
+                raise ValueError("bad value for '%s', should be a list of at most %d items" % (field, MAX_ITEMS))
+            new[field] = list(dict.fromkeys(i for i in map(_clean, items) if i))  # without the duplicates
+        new['domains'] = list(dict.fromkeys(d.lower().rstrip(".") for d in new['domains']))
+        for domain in new['domains']:
             if not re.match(r"^([a-z0-9_]([a-z0-9_-]*[a-z0-9])?\.)+[a-z0-9-]{2,}$", domain):
                 raise ValueError("bad domain '%s', should be like example.com" % domain)
-        for sector in sectors:
-            if sector not in SECTORS:
-                raise ValueError("bad sector '%s', should be one of: %s" % (sector, ", ".join(SECTORS)))
-        for country in countries:
-            if not re.match(r"^[A-Z]{2}$", country):
-                raise ValueError("bad country '%s', should be a code of 2 letters, e.g. BE" % country)
-        self.name, self.aliases = " ".join((values.get("name") or "").split()), split("aliases")
-        self.domains, self.sectors, self.countries = domains, sectors, countries
+        for field, choices in [("sectors", SECTORS), ("countries", COUNTRIES)]:
+            for item in new[field]:
+                if item not in choices:
+                    raise ValueError("bad value '%s' for '%s', should be one of the list" % (item, field))
+        for field in FIELDS:
+            setattr(self, field, new[field])
+
+    def to_dict(self):
+        """Get the values by field."""
+        return {field: getattr(self, field) for field in FIELDS}
+
+    @property
+    def activities(self):
+        """Names on Ransomware.live of the sectors of the organization ; some sectors have none."""
+        return sorted({name for sector in self.sectors for name in SECTORS[sector].ransomwarelive})
 
     def owns(self, domain):
         """Check whether a domain is one of the organization or a subdomain of it."""
@@ -63,9 +67,10 @@ class Organization:
         return any(re.search(r"(?<![^\W_])%s(?![^\W_])" % re.escape(n), text or "", re.I)
                    for n in [self.name] + self.aliases if n)
 
-    def in_sector(self, activity):
-        """Check whether a sector, either as in SECTORS or as named by Ransomware.live, is one of the organization."""
-        return any((activity or "").strip().lower() in [s, SECTORS[s].lower()] for s in self.sectors)
+    def in_sector(self, name):
+        """Check whether a sector, as named by STIX, MISP or Ransomware.live, is one of the organization."""
+        name = (name or "").strip().lower()
+        return any(name in [s] + [n.lower() for n in SECTORS[s].ransomwarelive + SECTORS[s].misp] for s in self.sectors)
 
     def in_country(self, code):
         """Check whether the organization is in a country, given by its code of 2 letters."""

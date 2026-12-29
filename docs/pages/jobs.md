@@ -112,7 +112,7 @@ Each job gives a [criticity](jobs/risk.md#criticity) to its findings, from which
 
 ## Your organization
 
-Set the [profile of your organization](server.md#organization) (name, domains, sectors, countries) for highlighting what concerns it in the results, e.g. a ransomware attack in your sector.
+Set the [profile of your organization](organization.md) (name, domains, sectors, countries) for highlighting what concerns it in the results, e.g. a ransomware attack in your sector.
 
 ## API keys
 

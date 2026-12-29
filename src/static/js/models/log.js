@@ -37,6 +37,9 @@ define(['config',
     getJobNameHTMLString: function() {
       var jobName = _.escape(this.get('job_name')),
           jobId = this.get('job_id');
+      if (jobId === 'main') {  // not related to a job
+        return '<a href="/#' + (this.get('event') === 'settings modified' ? 'settings' : 'files') + '">' + jobName + '</a>';
+      }
       return '<a href="/#jobs/' + jobId + '">' + jobName + '</a>';
     },
 
@@ -58,7 +61,7 @@ define(['config',
         style = 'resumed-color';
       } else if (event === 'deleted') {
         style = 'deleted-color';
-      } else if (event === 'modified') {
+      } else if (event === 'modified' || event === 'settings modified') {
         style = 'modified-color';
       }
       return '<span class="' + style + '">' + event + '</span>';
@@ -88,7 +91,7 @@ define(['config',
         // instead of linking to raw json.
         descHtml = 'Execution ID: <a href="/#executions/' +
             desc + '">' + desc + '</a>';
-      } else if (event === 'modified') {
+      } else if (event === 'modified' || event === 'settings modified') {
         descHtml = 'diff: old val => new val <br>' + desc;
       }
 

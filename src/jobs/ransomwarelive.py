@@ -2,7 +2,6 @@
 import re
 from botscheduler import *
 from core.base import CRITICITIES
-from core.organization import SECTORS
 from datetime import datetime, timedelta, timezone
 from pybots import RansomwareLiveBot
 
@@ -16,7 +15,7 @@ def _relevance(victim):
     domain = re.sub(r"^(https?://)?([^/:]*).*$", r"\2", victim['Domain'].strip())
     if organization.owns(domain) or organization.is_named(victim['Victim']):
         return "Your organization", "critical"
-    if organization.in_sector(victim['Sector']):
+    if victim['Sector'] in organization.activities:
         return ("Same sector and country", "medium") if organization.in_country(victim['Country']) else \
                ("Same sector", "low")
     return "", None
@@ -122,7 +121,7 @@ class RansomwareSectorJob(JobBase):
         'criticity':      "low",
         'notes':          "This will list the organizations with the same sector of activity as yours, whatever their "
                           "country, among the last 100 victims claimed by ransomware groups. The sectors must be set "
-                          "in conf/organization.ini. The number of days should cover the time between two executions, "
+                          "in the Settings page. The number of days should cover the time between two executions, "
                           "e.g. 1 for a daily job. The service is for personal use only.",
         'arguments':      [{'type': 'range', 'description': 'Number of days', 'min': 1, 'max': 7}],
     }
@@ -130,9 +129,11 @@ class RansomwareSectorJob(JobBase):
     @report
     def run(self, days, **kwargs):
         if not organization.sectors:
-            raise ValueError("The sectors of your organization are not set in conf/organization.ini")
+            raise ValueError("The sectors of your organization are not set in the Settings page")
+        if not organization.activities:
+            raise ValueError("Ransomware.live has no equivalent for the sectors of your organization")
         with RansomwareLiveBot() as bot:
             victims, errors = _last_victims(bot.recent(), days)
-        self._data = [v for v in victims if organization.in_sector(v.get('activity'))]
-        sectors = ", ".join(SECTORS[s] for s in organization.sectors)
-        return findings(escape("New victims in the sector: " + sectors), _victims(self, self._data), errors)
+        self._data = [v for v in victims if v.get('activity') in organization.activities]
+        return findings(escape("New victims in the sector: " + ", ".join(organization.activities)),
+                        _victims(self, self._data), errors)

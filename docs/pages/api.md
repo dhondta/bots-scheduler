@@ -19,6 +19,8 @@ Method | Endpoint | Description
 `OPTIONS` | `/files/{filename}` | check that a data file exists
 `DELETE` | `/files/{filename}` | delete a data file
 `GET` | `/logs` | list the audit logs of a time range
+`GET` | `/organization` | get the profile of the organization and the lists of values
+`PUT` | `/organization` | replace the profile of the organization
 
 When a request is not valid, the response has the status code 400 with the reason, e.g. `400 Bad schedule or parameter`.
 
@@ -161,6 +163,22 @@ Only text files with printable ASCII characters and the extension `.dat`, `.lst`
 $ api $URL/logs
 {"logs": [{"job_id": "31fe2ff782fa480ab56b68fa742d211e", "job_name": "Check our passwords", "event": "paused", "user": "my-username", "created_time": "2026-12-29T01:21:50.533580+00:00", "description": ""}]}
 ```
+
+## Organization
+
+`GET` returns the [profile](organization.md) in `organization` and the values allowed for the sectors and countries in `vocabularies`. `PUT` replaces the whole profile: the fields that are left out are emptied.
+
+```sh
+$ api -X PUT -H "Content-Type: application/json" $URL/organization -d '{
+    "name": "ACME",
+    "aliases": ["ACME Hospitals", "Acmesoft"],
+    "domains": ["example.com", "example.org"],
+    "sectors": ["healthcare", "technology"],
+    "countries": ["BE", "FR"]
+}'
+```
+
+When a value is not valid, nothing is saved and the field `error` of the response tells which one.
 
 ## Scripts
 
