@@ -8,9 +8,9 @@ Open an issue on [GitHub](https://github.com/dhondta/bots-scheduler/issues) with
 
 ## Security
 
-Please do **not** report vulnerabilities in public issues. See the [security policy](https://github.com/dhondta/bots-scheduler/blob/master/SECURITY.md): report them privately through the repository's *Security* tab (*Report a vulnerability*).
+Please do **not** report vulnerabilities in public issues. See the [security policy](https://github.com/dhondta/bots-scheduler/blob/main/SECURITY.md): report them privately through the repository's *Security* tab (*Report a vulnerability*).
 
-Dependencies are monitored by Dependabot and audited with [pip-audit](https://github.com/pypa/pip-audit) by the `security` workflow (`.github/workflows/security.yml`), on every push and pull request to `master` and weekly.
+Dependencies are monitored by Dependabot and audited with [pip-audit](https://github.com/pypa/pip-audit) by the `security` workflow (`.github/workflows/security.yml`), on every push and pull request to `main` and weekly.
 
 ## Project layout
 
@@ -43,7 +43,7 @@ $ export TEST_DATABASE_URL="postgresql+psycopg2://user:password@localhost:5432/t
 $ pytest tests/test_api.py tests/test_datastore.py tests/test_server.py
 ```
 
-The `build` workflow (`.github/workflows/tests.yml`) runs the tests with Python 3.10 to 3.13, on every push and pull request to `master`.
+The `build` workflow (`.github/workflows/tests.yml`) runs the tests with Python 3.10 to 3.13, on every push and pull request to `main`.
 
 `tests/test_docs.py` checks the documentation: each job must have a section in `docs/pages/jobs`, titled with its name, and a valid request for the REST API. For a new job, copy the section of a similar one.
 

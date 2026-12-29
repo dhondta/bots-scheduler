@@ -33,7 +33,7 @@ See [*Installation*](install.md) for running it, then [*Using the Web interface*
 
 The launcher, relying on [Tinyscript](https://github.com/dhondta/tinyscript), installs the dependencies in a virtual environment and runs the server. This uses [APScheduler](https://apscheduler.readthedocs.io/en/stable/) for scheduling the jobs, [SQLAlchemy](https://www.sqlalchemy.org/) for storing them and [Tornado](https://www.tornadoweb.org/en/stable/) for the Web interface and the REST API.
 
-The Web interface and the REST API come from [NdScheduler](https://github.com/Nextdoor/ndscheduler), on which this project relied until version 1.3. Since version 2.0, their code is part of this project (see the [`NOTICE`](https://github.com/dhondta/bots-scheduler/blob/master/NOTICE) file for its license). They have been enhanced for managing data files and for displaying formatted reports.
+The Web interface and the REST API come from [NdScheduler](https://github.com/Nextdoor/ndscheduler), on which this project relied until version 1.3. Since version 2.0, their code is part of this project (see the [`NOTICE`](https://github.com/dhondta/bots-scheduler/blob/main/NOTICE) file for its license). They have been enhanced for managing data files and for displaying formatted reports.
 
 ## Security features
 

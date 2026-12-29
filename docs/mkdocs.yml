@@ -3,7 +3,7 @@ site_name: Bots Scheduler
 site_description: Schedule OSINT tasks the Cron way with a Web interface
 site_url: https://bots-scheduler.readthedocs.io
 repo_url: https://github.com/dhondta/bots-scheduler
-edit_uri: edit/master/docs/pages/
+edit_uri: edit/main/docs/pages/
 copyright: Copyright &copy; 2019 Alexandre D'Hondt
 docs_dir: pages
 nav:

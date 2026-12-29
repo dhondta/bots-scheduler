@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-Only the latest version of Bots Scheduler, on the `master` branch, receives security fixes.
+Only the latest version of Bots Scheduler, on the `main` branch, receives security fixes.
 
 ## Reporting a Vulnerability
 
