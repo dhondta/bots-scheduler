@@ -117,11 +117,12 @@ class TestLegacyDatabase(ServerTestCase):
         assert active['next_run_time'] != "" and paused['next_run_time'] == ""
         assert (active['pub_args'], active['minute'], active['hour'], active['day_of_week']) == \
                (["ips.txt", "é"], "*/5", "1-3", "mon-fri")
-        since = "?time_range_start=2020-01-01T00:00:00Z"
-        e, = self.api("executions" + since)['executions']
+        # up to the creation of the database, as the active job can be triggered during the test according to the time
+        period = "?time_range_start=2020-01-01T00:00:00Z&time_range_end=2026-12-28T19:00:00Z"
+        e, = self.api("executions" + period)['executions']
         assert e['state'] == "succeeded" and e['job']['job_id'] == active['job_id'] and "1.2.3.4" in e['result']
         assert DATETIME.match(e['scheduled_time']) and DATETIME.match(e['updated_time'])
-        assert [l['event'] for l in self.api("logs" + since)['logs'] if l['job_id'] != "main"] == \
+        assert [l['event'] for l in self.api("logs" + period)['logs'] if l['job_id'] != "main"] == \
                ["paused", "added", "custom_run", "added"]
 
     def test_jobs_still_work(self):
