@@ -9,8 +9,19 @@ docs_dir: pages
 nav:
   - Home: index.md
   - Installation: install.md
+  - Using the Web interface: usage.md
+  - Available jobs:
+    - Overview: jobs.md
+    - Hosts and open ports: jobs/hosts.md
+    - Domains and subdomains: jobs/domains.md
+    - Leaks and exposed people: jobs/leaks.md
+    - Threats and reputation: jobs/threats.md
+    - Vulnerabilities and default credentials: jobs/vulnerabilities.md
+    - Websites and wireless networks: jobs/websites.md
+    - Shell commands: jobs/shell.md
+  - The bots: bots.md
+  - Examples: examples.md
   - Server tuning: server.md
-  - Available jobs: jobs.md
   - How to make a job: howto.md
   - REST API: api.md
   - Contributing: contributing.md

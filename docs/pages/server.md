@@ -47,6 +47,14 @@ For instance, for trying the application without authentication, at `http://loca
 $ ./bots-scheduler run --local
 ```
 
+Some more examples:
+
+```sh
+$ ./bots-scheduler run --port 9443                        # other port, the scheduler then uses 9444
+$ ./bots-scheduler run --jobs myjobs --data-dir /srv/data  # own jobs and another folder of data files
+$ ./bots-scheduler run --timezone Europe/Brussels         # schedules in local time
+```
+
 ## Notifications
 
 The scheduler can be tuned to send email notifications when tasks give an output. You can tune this by specifying an SMTP configuration in the INI format and one or more SMTP profiles, as defined in the SMTP configuration. These profiles are the section titles of the INI configuration.
@@ -76,6 +84,28 @@ Option | Description | Default
     - 25: `unencrypted`
     - 465: `ssl`
     - 587: `starttls`
+
+For instance, with this section in `conf/smtp.ini`:
+
+```ini
+[security-team]
+hostname = smtp.example.com
+port     = 587
+user     = scheduler@example.com
+password = changeme
+from     = scheduler@example.com
+to       = security@example.com
+```
+
+this sends the reports to the security team:
+
+```sh
+$ ./bots-scheduler run --smtp-profile security-team
+```
+
+With several profiles, e.g. `--smtp-profile security-team managers`, each one gets the reports of all the jobs.
+
+A report is sent when the job found something (see [*Notifications*](jobs.md#notifications) for the details). To try it, run the job [*New breaches*](jobs/leaks.md#have-i-been-pwned-new-breaches) with 90 days: it needs no data file and always finds something. If nothing is received, look for *Could not send email* in the output of the server.
 
 ## Backend database
 
@@ -108,6 +138,16 @@ Option | Description | Default
     
     The driver of MySQL or PostgreSQL is installed in the virtual environment when such a profile is selected.
 
+For instance, for PostgreSQL:
+
+```sh
+$ sudo -u postgres createuser --pwprompt scheduler
+$ sudo -u postgres createdb --owner scheduler scheduler
+$ ./bots-scheduler run --db-profile production
+```
+
+The tables are created at the first run. The jobs are not copied from one database to another.
+
 ## Scheduler
 
 The scheduler has multiple parameters that can be tuned as the timezone or coalescing missed job executions. It can limit concurrent executing instances of a same job and applies a grace time for job misfire for preventing the scheduler from being overwhelmed.
@@ -119,6 +159,14 @@ Option | Description | Default
 `--job-misfire` | job misfire grace time in seconds | `3600`
 `--threadpool-size` | threadpool size | `2`
 `--timezone` | server's timezone | `UTC`
+
+For instance, with many long jobs, this lets 5 of them run at the same time:
+
+```sh
+$ ./bots-scheduler run --threadpool-size 5 --timezone Europe/Brussels
+```
+
+A job that could not run at its time, e.g. because the server was stopped, still runs if it is less than one hour late. With `--job-misfire 86400`, this becomes one day. If several executions were missed, only one is done, unless `--no-job-coalesce` is used.
 
 ## Web server
 
@@ -136,6 +184,13 @@ Option | Description | Default
 --- | --- | ---
 `--certificate` | TLS private certificate file | certificate of mitmproxy
 `--htpasswd` | authentication file, with passwords hashed with bcrypt | `.htpasswd`
+
+For instance, with a certificate of Let's Encrypt, whose private key and certificates must be in the same file:
+
+```sh
+$ sudo cat /etc/letsencrypt/live/example.com/{privkey,fullchain}.pem > scheduler.pem && chmod 600 scheduler.pem
+$ ./bots-scheduler run --certificate scheduler.pem
+```
 
 If `.htpasswd` does not exist, it is created with the default credentials (`administrator:change-this`). See [*Installation*](install.md#credentials) for changing them.
 
