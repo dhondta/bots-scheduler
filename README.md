@@ -1,11 +1,11 @@
-<p align="center"><img src="https://github.com/dhondta/bots-scheduler/raw/master/docs/pages/img/logo.png"></p>
+<p align="center"><img src="https://github.com/dhondta/bots-scheduler/raw/main/docs/pages/img/logo.png"></p>
 <h1 align="center">Bots Scheduler <a href="https://twitter.com/intent/tweet?text=Bots Scheduler%20-%20A%20Web%20interface%20for%20scheduling%20cron-style%20OSINT%20tasks%20relying%20on%20Web%20services%20like%20Shodan,%20Censys%20or%20HaveIBeenPwned.%0D%0Ahttps%3a%2f%2fgithub%2ecom%2fdhondta%2fbots-scheduler%0D%0A&hashtags=python,cybersecurity,bots,infosec,webserver,cron,osint,taskscheduler,shodan,censys,haveibeenpwned"><img src="https://img.shields.io/badge/Tweet--lightgrey?logo=twitter&style=social" alt="Tweet" height="20"/></a></h1>
 <h3 align="center">Schedule your OSINT task the Cron way with a Web interface.</h3>
 
 [![Read The Docs](https://readthedocs.org/projects/bots-scheduler/badge/?version=latest)](https://bots-scheduler.readthedocs.io/en/latest/?badge=latest)
 [![Build Status](https://github.com/dhondta/bots-scheduler/actions/workflows/tests.yml/badge.svg)](https://github.com/dhondta/bots-scheduler/actions/workflows/tests.yml)
 [![Security](https://github.com/dhondta/bots-scheduler/actions/workflows/security.yml/badge.svg)](https://github.com/dhondta/bots-scheduler/actions/workflows/security.yml)
-[![License](https://img.shields.io/badge/license-AGPL%20v3-lightgrey.svg)](https://github.com/dhondta/bots-scheduler/blob/master/LICENSE)
+[![License](https://img.shields.io/badge/license-AGPL%20v3-lightgrey.svg)](https://github.com/dhondta/bots-scheduler/blob/main/LICENSE)
 
 Bots Scheduler runs security checks at regular times, like Cron, and is managed from a Web interface. Its jobs rely on [PyBots](https://github.com/dhondta/python-pybots) for querying Web services such as Shodan or Have I Been Pwned.
 
@@ -128,16 +128,16 @@ The [documentation](https://bots-scheduler.readthedocs.io/en/latest/) explains h
 
 ## :sunglasses: Demonstrations
 
-<p align="center"><img src="https://raw.githubusercontent.com/dhondta/bots-scheduler/master/docs/pages/demos/running-the-server.gif" alt="Running the server from the command line"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/dhondta/bots-scheduler/main/docs/pages/demos/running-the-server.gif" alt="Running the server from the command line"></p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/dhondta/bots-scheduler/master/docs/pages/demos/auth-proxy.gif" alt="Authenticating with the reverse proxy"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/dhondta/bots-scheduler/main/docs/pages/demos/auth-proxy.gif" alt="Authenticating with the reverse proxy"></p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/dhondta/bots-scheduler/master/docs/pages/demos/presentation.gif" alt="Browsing the WUI panels"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/dhondta/bots-scheduler/main/docs/pages/demos/presentation.gif" alt="Browsing the WUI panels"></p>
 
-<p align="center"><img src="https://raw.githubusercontent.com/dhondta/bots-scheduler/master/docs/pages/demos/adding-and-running-jobs.gif" alt="Adding and running a job, inspecting the report"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/dhondta/bots-scheduler/main/docs/pages/demos/adding-and-running-jobs.gif" alt="Adding and running a job, inspecting the report"></p>
 
 ## :page_facing_up: License
 
-[AGPL v3](https://github.com/dhondta/bots-scheduler/blob/master/LICENSE). This project includes code from [NdScheduler](https://github.com/Nextdoor/ndscheduler), see the [`NOTICE`](https://github.com/dhondta/bots-scheduler/blob/master/NOTICE) file.
+[AGPL v3](https://github.com/dhondta/bots-scheduler/blob/main/LICENSE). This project includes code from [NdScheduler](https://github.com/Nextdoor/ndscheduler), see the [`NOTICE`](https://github.com/dhondta/bots-scheduler/blob/main/NOTICE) file.
 
 <p align="center"><a href="#"><img src="https://img.shields.io/badge/Back%20to%20top--lightgrey?style=social" alt="Back to top" height="20"/></a></p>
