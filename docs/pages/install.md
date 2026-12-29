@@ -76,7 +76,13 @@ Tinyscript must be installed for this user and this Python, e.g. with a virtual 
 
 ## Upgrading
 
-Get the new version with `git pull`, then run the launcher as usual: it updates the virtual environment.
+Get the new version and its requirements, then run the launcher as usual: it updates the virtual environment.
+
+```sh
+$ git pull
+$ pip install -r requirements.txt
+$ ./bots-scheduler run
+```
 
 !!! note "Risk scores"
     
@@ -126,13 +132,13 @@ $ tar czf bots-scheduler-$(date +%F).tar.gz backup.db data conf .htpasswd
 
 Problem | Solution
 --- | ---
-*Tinyscript is not installed* | run `pip install -r requirements.txt` with the same Python
+*Tinyscript is not installed*, or *Bad version for module 'tinyscript'* | run `pip install -r requirements.txt` with the same Python
 The browser refuses the certificate | accept it, or [use your own](server.md#reverse-proxy)
 The page does not load from another machine | open the port in the firewall ; for a public IP address, see [*Reverse proxy*](server.md#reverse-proxy)
 The credentials are refused | restart the server after changing `.htpasswd`, and check that the passwords were hashed with bcrypt (`-B`)
 A job runs at the wrong hour | set the option [`--timezone`](server.md#scheduler)
 A job does not appear in the list of the classes | it is disabled, or its folder is missing in `--jobs`: look for *Cannot import package* in the output of the server
-No email is received | check that the server runs with `--smtp-profile`, then look for *Could not send email* in its output (see [*Notifications*](server.md#notifications)). The versions without the risk scores could not send any email, because of a bug in Tinyscript 2.0.0: get the last one
+No email is received | check that the server runs with `--smtp-profile`, then look for *Could not send email* in its output (see [*Notifications*](server.md#notifications)). The older versions could not send any email, because of a bug in Tinyscript 2.0.0: [upgrade](#upgrading)
 The risk score is empty or 0 | see [what the score does not tell](jobs/risk.md#risk-score)
 A report shows `401` or `429` | see the [usual errors](jobs.md#reports)
 

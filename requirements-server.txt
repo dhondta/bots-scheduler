@@ -10,4 +10,5 @@ pybots[lookalike]>=2.5.0
 python-dateutil>=2.8.2
 pytz  # needed for reading the jobs stored with versions of APScheduler older than 3.11
 SQLAlchemy>=2.0.36
+tinyscript>=2.0.1  # the older versions cannot send emails
 tornado>=6.4.2

@@ -21,7 +21,7 @@ __version__   = "2.0.0"
 __copyright__ = "A. D'Hondt"
 __license__   = "agpl-3.0"
 __source__    = "https://github.com/dhondta/bots-scheduler"
-__requires__  = {'tinyscript': "2.0.0"}
+__requires__  = {'tinyscript': "2.0.1"}
 __docformat__ = "md"
 __doc__ = """
 This tool is a launcher for a cron-style scheduling server with a set of jobs based on robots made with PyBots
