@@ -150,7 +150,17 @@ def test_findings():
 def test_jobs_of_the_bots_are_available():
     from core.scheduler import get_available_jobs
     jobs = {j['job_class_string']: j for j in get_available_jobs()}
-    for name in ["abusech.AbuseCHJob", "censys.CensysHostsCheckJob", "censys.CensysHostsEnumeration",
+    for name in ["abusech.AbuseCHFilesJob", "abusech.AbuseCHJob", "censys.CensysHostsCheckJob",
+                 "censys.CensysHostsEnumeration", "defaultcredentials.DefaultCredentialsJob",
+                 "dehashed.DeHashedDomainsJob", "dnsdb.DNSDBAddressesJob", "dnsdb.DNSDBSubdomainsJob",
+                 "hunter.HunterEmailsJob", "intelx.IntelXDocumentsJob", "intelx.IntelXPhonebookJob",
+                 "publicwww.PublicWWWJob", "pulsedive.PulsediveJob", "securitytrails.SecurityTrailsAddressesJob",
+                 "securitytrails.SecurityTrailsSubdomainsJob", "wigle.WiGLENetworksJob",
+                 "zoomeye.ZoomEyeHostsCheckJob", "domains.DomainExpirationJob", "domains.EmailProtectionJob",
+                 "haveibeenpwned.NewBreachesJob", "haveibeenpwned.PwnedAccountsJob", "leakix.LeakIXSubdomainsJob",
+                 "ransomwarelive.RansomwareCountryJob", "shodan.ShodanSubdomainsJob", "virustotal.VirusTotalFilesJob",
+                 "virustotal.VirusTotalHostsJob", "vulnerabilities.NewExploitedVulnerabilitiesJob",
+                 "vulnerabilities.ProductsVulnerabilitiesJob", "websites.CertificatesJob", "websites.SecurityHeadersJob",
                  "certspotter.CertSpotterCertificatesJob", "certspotter.CertSpotterHostsJob", "greynoise.GreyNoiseJob",
                  "internetdb.InternetDBJob", "leakix.LeakIXDomainsJob", "leakix.LeakIXHostsJob",
                  "lookalike.LookalikeDomainsJob", "netlas.NetlasHostsCheckJob",

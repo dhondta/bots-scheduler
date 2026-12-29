@@ -197,6 +197,7 @@ The whole work is done by the `NetlasBot` that exposes a very simple interface f
 `botscheduler` also provides these functions:
 
 - `read_entries(path)` returns the entries of a data file without its description, comments and empty lines.
+- `check_each(function, items)` applies a function to multiple items at the same time. It returns the results and the errors by item, the latter to be given to `findings`.
 - `sort_hosts(hosts)` sorts a dictionary by host: the IP addresses, then the names.
 - `findings(title, data, errors)` makes the report items for the data, or *Nothing found* if it is empty. If some items could not be checked, e.g. because of a rate limit, it also lists these errors, so that the report does not look complete.
 

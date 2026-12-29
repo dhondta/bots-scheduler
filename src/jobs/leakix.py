@@ -65,3 +65,25 @@ class LeakIXDomainsJob(JobBase):
             self._data = bot.domains_from_list(*read_entries(domains_path))
             errors = bot.errors
         return findings("Domains found on LeakIX", {h: _format(d) for h, d in sorted(self._data.items())}, errors)
+
+
+class LeakIXSubdomainsJob(JobBase):
+    info = {
+        'job_class_name': "LeakIX - Subdomains enumeration",
+        'notes':          "This will list the subdomains known by LeakIX. You must specify an API key (free) and a "
+                          "file with a list of domain names.",
+        'arguments':      [API_KEY, {'type': 'file', 'description': 'Path to the list of domain names'}],
+    }
+
+    @report
+    def run(self, api_key, domains_path, **kwargs):
+        with LeakIXBot(api_key) as bot:
+            self._data = bot._bulk(bot.subdomains, read_entries(domains_path))
+            errors = bot.errors
+        domains = OrderedDict()
+        for domain, found in self._data.items():
+            domains[domain] = [OrderedDict([
+                ('Subdomain', s.get('subdomain')), ('Addresses', s.get('distinct_ips')),
+                ('Last seen', (s.get('last_seen') or "").split("T")[0]),
+            ]) for s in sorted(found, key=lambda s: s.get('subdomain') or "")]
+        return findings("Subdomains found on LeakIX", domains, errors)

@@ -1,8 +1,20 @@
 """A job to run a search on emails or domains using HaveIBeenPwned?."""
 import re
+import time
 from botscheduler import *
+from datetime import datetime, timedelta, timezone
 from html import unescape
 from pybots import HaveIBeenPwnedBot, PwnedPasswordsBot
+from pybots.bots.security._common import BulkMixin
+
+
+class _Bot(BulkMixin, HaveIBeenPwnedBot):
+    pass
+
+
+def _text(description):
+    # the description contains HTML links ; only keep their text
+    return unescape(re.sub(r"<[^>]+>", "", description))
 
 
 class HaveIBeenPwnedJob(JobBase):
@@ -23,8 +35,7 @@ class HaveIBeenPwnedJob(JobBase):
             for breach in breaches:
                 report.append(Title(escape(breach['Title']), "h4"))
                 d = OrderedDict()
-                # the description contains HTML links ; only keep their text
-                d['Description'] = unescape(re.sub(r"<[^>]+>", "", breach['Description']))
+                d['Description'] = _text(breach['Description'])
                 d['Breach date'] = breach['BreachDate']
                 d['Date added to HIBP'] = breach['AddedDate'].split("T")[0]
                 d['Compromised accounts'] = breach['PwnCount']
@@ -50,3 +61,57 @@ class PwnedPasswordsJob(JobBase):
             self._data = bot.check_from_list(*read_entries(passwords_path))
         return [Section("Pwned passwords found on HaveIBeenPwned?"), List(*map(escape, self._data))]
 
+
+class NewBreachesJob(JobBase):
+    info = {
+        'job_class_name': "Have I Been Pwned? - New breaches",
+        'notes':          "This will list the data breaches added to HaveIBeenPwned? during the last days, for all "
+                          "the websites. The number of days should cover the time between two executions, e.g. 1 for "
+                          "a daily job.",
+        'arguments':      [{'type': 'range', 'description': 'Number of days', 'min': 1, 'max': 90}],
+    }
+
+    @report
+    def run(self, days, **kwargs):
+        start = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with HaveIBeenPwnedBot() as bot:
+            self._data = [b for b in bot.breaches() if b['AddedDate'] >= start]
+        return findings("New breaches on HaveIBeenPwned?", [OrderedDict([
+            ('Breach', b['Title']), ('Domain', b['Domain']), ('Breach date', b['BreachDate']),
+            ('Added', b['AddedDate'].split("T")[0]), ('Accounts', b['PwnCount']),
+            ('Compromised data', ", ".join(b['DataClasses'])), ('Description', _text(b['Description'])),
+        ]) for b in sorted(self._data, key=lambda b: b['AddedDate'], reverse=True)])
+
+
+class PwnedAccountsJob(JobBase):
+    delay = 6  # seconds, as the cheapest subscription only allows 10 requests per minute
+
+    info = {
+        'job_class_name': "Have I Been Pwned? - Breached accounts check",
+        'notes':          "This will search for the data breaches and pastes that contain the email addresses of the "
+                          "provided file. You must specify an API key (paid). It takes 12 seconds per address, because "
+                          "of the rate limit of the service.",
+        'arguments':      [{'type': 'string', 'description': 'Have I Been Pwned API key'},
+                           {'type': 'file', 'description': 'Path to the list of emails'}],
+    }
+
+    @report
+    def run(self, api_key, emails_path, **kwargs):
+        def _check(email):
+            breaches = bot.breachedaccount(email, truncate_response=False) or []
+            time.sleep(self.delay)
+            pastes = bot.pasteaccount(email) or []
+            time.sleep(self.delay)
+            d = OrderedDict()
+            if breaches:
+                d['Breaches'] = [OrderedDict([
+                    ('Breach', b['Title']), ('Breach date', b['BreachDate']),
+                    ('Compromised data', ", ".join(b['DataClasses'])),
+                ]) for b in sorted(breaches, key=lambda b: b['BreachDate'], reverse=True)]
+            if pastes:
+                d['Pastes'] = [OrderedDict([(k, p.get(k)) for k in ['Source', 'Id', 'Title', 'Date']]) for p in pastes]
+            return d
+        with _Bot(api_key) as bot:
+            self._data = bot._bulk(_check, read_entries(emails_path))
+            errors = bot.errors
+        return findings("Breached accounts found on HaveIBeenPwned?", self._data, errors)
