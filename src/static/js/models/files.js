@@ -54,6 +54,19 @@ define(['utils', 'fileModel', 'config', 'backbone'], function(utils, FileModel, 
         }
       });
     },
+    getContent: function(file, callback) {
+      $.ajax({
+        url: config.files_url + '/' + encodeURIComponent(file),
+        type: 'GET',
+        dataType: 'json',
+        success: function(response) {
+          callback(new FileModel(response));
+        },
+        error: function(err) {
+          utils.alertError('Failed to get the content of the data file.\n' + err.statusText);
+        }
+      });
+    },
     deleteFile: function(file) {
       $.ajax({
         url: config.files_url + '/' + encodeURIComponent(file),

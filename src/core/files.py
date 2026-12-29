@@ -12,6 +12,8 @@ from .handlers import BaseHandler
 # browsers only know the content type of .txt files ; the content is checked anyway
 CONTENT_TYPES = ["application/octet-stream", "text/plain"]
 EXTENSIONS    = [".dat", ".lst", ".raw", ".txt"]
+# only the beginning of the bigger files, e.g. wordlists, is sent to the Web interface
+MAX_CONTENT   = 1024 * 1024
 
 
 class FilesHandler(BaseHandler):
@@ -25,15 +27,32 @@ class FilesHandler(BaseHandler):
             raise HTTPError(404)
         return path
 
+    def _get_file(self, filename, path):
+        """Gets the metadata and the content of a data file.
+
+        It's a blocking operation.
+
+        :param str filename: path to the data file, relative to settings.DATA_BASE_DIR
+        :param str path:     absolute path to the data file
+        """
+        with open(path, 'rb') as f:
+            content = f.read(MAX_CONTENT + 1)
+        # a file copied to the folder while the server runs has no metadata yet
+        return dict(self.datastore.get_datafile(filename) or {'filename': filename}, size=os.path.getsize(path),
+                    content=content[:MAX_CONTENT].decode("utf-8", "replace"), truncated=len(content) > MAX_CONTENT)
+
     @removeslash
     async def get(self, filename=None):
-        """Returns the list of available data files.
+        """Returns the list of available data files or the content of one of them.
 
-        Handles only one endpoint:
+        Handles two endpoints:
             GET /api/v1/files
+            GET /api/v1/files/filename
+
+        :param str filename: path to the data file, relative to settings.DATA_BASE_DIR (already URL-decoded by Tornado)
         """
         if filename is not None:
-            raise HTTPError(405)
+            return self.finish(await self._run(self._get_file, filename, self._get_path(filename)))
         self.finish({'files': await self._get_range(self.datastore.get_datafiles, datetime(1970, 1, 1, tzinfo=timezone.utc))})
 
     def _add_file(self, filename, path, content):

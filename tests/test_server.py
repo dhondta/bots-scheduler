@@ -184,6 +184,30 @@ class TestServer(ServerTestCase):
             assert name not in [f['filename'] for f in self.api("files")['files']]
         assert {"file added", "file deleted"} <= {l['event'] for l in self.api("logs")['logs']}
 
+    def test_file_content(self):
+        content = b"# <b>My</b> description\n\tabc\n\n<script>\r\n"
+        self.upload("sub/50% #1.lst", content)
+        url = "files/" + quote("sub/50% #1.lst", safe="")
+        f = self.api(url)
+        assert (f['content'], f['size'], f['truncated']) == (content.decode(), len(content), False)
+        assert (f['filename'], f['entries'], f['user']) == ("sub/50% #1.lst", 2, "alice")
+        # the content is not in the list, which would be too big
+        assert all('content' not in f for f in self.api("files")['files'])
+        with patch("core.files.MAX_CONTENT", len(content)):
+            assert self.api(url)['truncated'] is False
+        with patch("core.files.MAX_CONTENT", 4):
+            f = self.api(url)
+            assert (f['content'], f['size'], f['truncated']) == ("# <b", len(content), True)
+        self.api(url, "DELETE")
+        self.api(url, code=404)
+        self.api("files/sub", code=404)
+        # file copied to the folder while the server runs, with any content
+        with open(os.path.join(settings.DATA_BASE_DIR, "copied.txt"), 'wb') as f:
+            f.write(b"\xffabc")
+        assert self.api("files/copied.txt") == {'filename': "copied.txt", 'content': "\ufffdabc", 'size': 4,
+                                                'truncated': False}
+        os.remove(os.path.join(settings.DATA_BASE_DIR, "copied.txt"))
+
     def test_bad_files(self):
         self.upload("a.exe", b"abc", 400)
         self.upload("a.txt", b"abc", 400, "text/html")
@@ -199,6 +223,7 @@ class TestServer(ServerTestCase):
         os.makedirs(settings.DATA_BASE_DIR + "-other", exist_ok=True)
         for path in ["../victim.txt", "x/../../victim.txt", victim]:
             self.api("files/" + quote(path, safe=""), "OPTIONS", code=400)
+            self.api("files/" + quote(path, safe=""), code=400)
             self.api("files/" + quote(path, safe=""), "DELETE", code=400)
         assert os.path.exists(victim)
         for path in ["../new.txt", "../data-other/new.txt", "../newdir/new.txt"]:

@@ -156,6 +156,21 @@ body {
   width: 85%;
 }
 
+/* Data files */
+.file-content-box {
+  max-height: 50vh;
+  overflow: auto;
+  font-size: 12px;
+  white-space: pre;
+  word-wrap: normal;
+}
+#files-table > tbody > tr {
+  cursor: pointer;
+}
+#files-table > tbody > tr > td.dataTables_empty {
+  cursor: default;
+}
+
 /* Table styling */
 .table-result-column {
   width: 16px !important;

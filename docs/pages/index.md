@@ -52,7 +52,7 @@ This project also uses [mitmproxy](https://github.com/mitmproxy/mitmproxy) to pr
 
 !!! warning "All the users have the same rights"
     
-    Any authenticated user can manage all the jobs and the data files, and see the arguments of the jobs, including API keys. Only give access to people that you trust.
+    Any authenticated user can manage all the jobs and the data files, see the content of these files, e.g. a list of passwords, and the arguments of the jobs, including API keys. Only give access to people that you trust.
 
 ## Documentation overview
 
