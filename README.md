@@ -42,18 +42,26 @@ Service | Checks | Status
 [Cert Spotter](https://sslmate.com/certspotter/) | new certificates and hostnames of domains | available
 Default credentials | publicly known default credentials of vendors | available
 [DeHashed](https://dehashed.com) | leaked accounts of domains | needs a paid API key
+[DNSDB](https://docs.domaintools.com/api/dnsdb/) | subdomains, names pointing to your IP addresses | needs an API key
 Domains | expiration, protection against email spoofing (SPF, DMARC) | available
 [GreyNoise](https://www.greynoise.io) | your IP addresses scanning the Internet, a sign of compromise | available, about 50 free searches per week
 [Have I Been Pwned?](https://haveibeenpwned.com) | domains in known data breaches, new breaches, pwned passwords, breached accounts | available ; accounts need a paid API key
+[Hunter](https://hunter.io) | public email addresses of domains | needs a free API key
+[Intelligence X](https://intelx.io) | new leaks and pastes, email addresses and hosts of domains | needs an API key
 [InternetDB](https://internetdb.shodan.io) | open ports and potential vulnerabilities of IP addresses | available, for non-commercial use
 [LeakIX](https://leakix.net) | exposed services, leaks and subdomains | needs a free API key
 [Lookalike domains](https://github.com/elceef/dnstwist) | registered domains that look like yours, e.g. for phishing | available
 [Netlas](https://netlas.io) | open ports and software of hosts | available, about 50 free requests per day, for non-commercial use
+[PublicWWW](https://publicwww.com) | websites with a given source code, e.g. copies of yours | needs a paid plan
+[Pulsedive](https://pulsedive.com) | risk of IP addresses, domains and URLs | available, more requests with an API key
 [Ransomware.live](https://www.ransomware.live) | organizations claimed as victims by ransomware groups, victims of a country | available, for personal use
+[SecurityTrails](https://securitytrails.com) | subdomains, current and past addresses of hosts | needs an API key
 [Shodan](https://www.shodan.io) | open ports and services of IP addresses, subdomains | needs an API key ; subdomains need a paid plan
 [VirusTotal](https://www.virustotal.com) | malicious URLs of hosts, malicious files | needs a free API key, for non-commercial use
 Vulnerabilities | CVEs, products and open source packages, sorted by actual risk ([KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog), [EPSS](https://www.first.org/epss/), [NVD](https://nvd.nist.gov), [OSV](https://osv.dev)) | available
 Websites | TLS certificates, security headers | available
+[WiGLE](https://wigle.net) | Wi-Fi networks with given names, e.g. imitating yours | needs a free account, for non-commercial use
+[ZoomEye](https://www.zoomeye.ai) | open ports and software of IP addresses | needs an API key
 Shell | output of any command | disabled by default, for security
 HaveIBeenSold, NuclearLeaks | | disabled, as these services do not exist anymore
 

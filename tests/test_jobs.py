@@ -127,6 +127,111 @@ def test_virustotal_jobs(data):
         assert "5/70" in html and "Trojan" in html and "aa" not in html and "bb" not in html
 
 
+def test_hunter_job(data):
+    hunter = import_module("jobs.hunter")
+    email = lambda i, d: {'value': "u%d@%s" % (i, d), 'confidence': 90, 'sources': [{'uri': "http://src"}]}
+    with fake(hunter.HunterBot, domain=lambda d, limit, offset: {
+            'emails': [email(i, d) for i in range(offset, {'a.com': 50, 'b.com': 3, 'c.com': 0}[d])][:limit]}):
+        html, notified = run(hunter.HunterEmailsJob, "key", data("a.com", "b.com", "c.com"), 10)
+    assert "u9@a.com" in html and "u10@a.com" not in html and "u2@b.com" in html and "90%" in html and notified
+    assert html.count("only the first 10 addresses") == 1 and "http://src" in html and "c.com" not in html
+
+
+def test_securitytrails_jobs(data):
+    st = import_module("jobs.securitytrails")
+    record = lambda ip, last: {'first_seen': "2020-01-01", 'last_seen': last, 'organizations': ["Org"],
+                               'values': [{'ip': ip}]}
+    history = SimpleNamespace(dns=lambda h, t, p: {'records': [record("10.0.0.1", "2021"), record("10.0.0.2", "2026")]})
+    names = {'a.com': ["www.a.com"], 'b.com': APIError("quota", 429)}
+    with fake(st.SecurityTrailsBot, subdomains=answers(names), history=history):
+        html, notified = run(st.SecurityTrailsSubdomainsJob, "key", data("a.com", "b.com"))
+        assert "www.a.com" in html and "quota" in html and notified
+        html, _ = run(st.SecurityTrailsAddressesJob, "key", data("www.a.com"))
+        assert 0 < html.index("10.0.0.2") < html.index("10.0.0.1") and "Org" in html
+
+
+def test_intelx_jobs(data):
+    intelx, asked = import_module("jobs.intelx"), {}
+    def search(term, limit, **dates):
+        asked.update(dates)
+        return [{'systemid': "id1", 'name': "<b>dump", 'date': "2026-01-02T03:04:05Z", 'bucket': "pastes"},
+                {'systemid': "id2"}] if term == "a.com" else []
+    book = lambda d, target, limit: [{'selectorvalue': {'emails': "me@", 'domains': "vpn."}[target] + d}]
+    with fake(intelx.IntelXBot, search=search, phonebook=book):
+        html, notified = run(intelx.IntelXDocumentsJob, "key", data("a.com", "b.com"), 2)
+        assert "did=id1" in html and "&lt;b&gt;dump" in html and "2026-01-02<" in html and "Untitled" in html
+        assert "b.com" not in html and "only the first" not in html and notified
+        start, end = [datetime.strptime(asked[k], "%Y-%m-%d %H:%M:%S") for k in ["date_from", "date_to"]]
+        assert end - start == timedelta(days=2)
+        html, _ = run(intelx.IntelXPhonebookJob, "key", data("a.com"))
+        assert "me@a.com" in html and "vpn.a.com" in html
+        with patch.object(intelx, "MAX_RESULTS", 1):
+            html, _ = run(intelx.IntelXPhonebookJob, "key", data("a.com"))
+            assert "a.com (hosts)" in html and "only the first 1 results" in html
+
+
+def test_zoomeye_job(data):
+    zoomeye = import_module("jobs.zoomeye")
+    service = {'port': 443, 'service': "https", 'product': "nginx"}
+    with fake(zoomeye.ZoomEyeBot, search=lambda q, **kwargs: {'data': [service] if q == 'ip="10.0.0.1"' else []}):
+        html, notified = run(zoomeye.ZoomEyeHostsCheckJob, "key", data("10.0.0.0/30"))
+    assert "443/https" in html and "10.0.0.1" in html and "10.0.0.2" not in html and notified
+
+
+def test_dnsdb_jobs(data):
+    dnsdb, asked = import_module("jobs.dnsdb"), []
+    def lookup(entry, days, limit):
+        asked.append((entry, days))
+        return [{'rrname': "_WILDCARD_.a.com.", 'rrtype': "A", 'time_first': 86400, 'time_last': 86400 * 9},
+                {'rrname': "_WILDCARD_.a.com.", 'rrtype': "MX", 'zone_time_first': 86400 * 3,
+                 'zone_time_last': 86400 * 4}]
+    with fake(dnsdb.DNSDBBot, rrset=lookup, rdata=SimpleNamespace(ip=lookup)):
+        html, notified = run(dnsdb.DNSDBSubdomainsJob, "key", data("a.com"), 7)
+        assert ">*.a.com<" in html and "A, MX" in html and "1970-01-02" in html and "1970-01-10" in html and notified
+        with patch.object(dnsdb, "MAX_RECORDS", 2):
+            assert "only the first 2 records" in run(dnsdb.DNSDBAddressesJob, "key", data("10.0.0.0/8"), 1)[0]
+    assert asked == [("*.a.com", 7), ("10.0.0.0/8", 1)]
+
+
+def test_pulsedive_job(data):
+    pulsedive = import_module("jobs.pulsedive")
+    found = {'10.0.0.1': {'risk': "high", 'threats': [{'name': "Zeus"}, {'name': "Ryuk"}]}, 'a.com': {'risk': "none"},
+             'b.com': {}}
+    with fake(pulsedive.PulsediveBot, indicator=answers(found)):
+        html, notified = run(pulsedive.PulsediveJob, data(*found))
+        assert "Zeus, Ryuk" in html and "a.com" not in html and "b.com" not in html and notified
+        html, notified = run(pulsedive.PulsediveJob, data("a.com"))
+        assert "green" in html and not notified
+
+
+def test_publicwww_job(data):
+    pw = import_module("jobs.publicwww")
+    found = {'"UA-1"': {'total': 5, 'results': [{'url': "https://copy.com/", 'rank': 9}]}, 'none': {'total': 0},
+             'cut': {'total': 1, 'truncated': True, 'results': [{'domain': "cut.com"}]}}
+    with fake(pw._Bot, search=answers(found)):
+        html, notified = run(pw.PublicWWWJob, "token", data(*found))
+        assert "https://copy.com/" in html and "only the first 1 websites of 5" in html and notified
+        assert "cut.com" in html and "some websites are missing" in html
+        html, notified = run(pw.PublicWWWJob, "token", data("none"))
+        assert "Nothing found" in html and not notified
+
+
+def test_wigle_job(data):
+    wigle, asked = import_module("jobs.wigle"), []
+    network = {'netid': "0A:2C:EF:3D:25:1B", 'encryption': "none", 'trilat': 50.8, 'trilong': 4.3, 'city': "Brussels",
+               'country': "BE", 'road': None, 'lasttime': "2026-01-02T03:00:00.000Z"}
+    def search(**filters):
+        asked.append(filters)
+        return {'totalResults': 3, 'results': [network]} if filters['ssid'] == "Net" else {'totalResults': 0}
+    with fake(wigle._Bot, search=search):
+        html, notified = run(wigle.WiGLENetworksJob, "name", "token", data("Net"), 7, " be")
+        assert "0A:2C:EF:3D:25:1B" in html and "Brussels, BE" in html and "50.8, 4.3" in html and notified
+        assert "only the first 1 networks of 3" in html and "2026-01-02<" in html
+        assert not run(wigle.WiGLENetworksJob, "name", "token", data("Other"), 7)[1]
+    assert (asked[0]['country'], asked[1]['country']) == ("BE", None)
+    assert asked[0]['lasttime'][:8] == ago(7, "%Y%m%d")
+
+
 def test_ransomwarelive_country():
     rl = import_module("jobs.ransomwarelive")
     victims = [{'post_title': "NEW", 'group_name': "g", 'website': "n.be", 'discovered': ago(1)},

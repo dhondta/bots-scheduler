@@ -152,7 +152,11 @@ def test_jobs_of_the_bots_are_available():
     jobs = {j['job_class_string']: j for j in get_available_jobs()}
     for name in ["abusech.AbuseCHFilesJob", "abusech.AbuseCHJob", "censys.CensysHostsCheckJob",
                  "censys.CensysHostsEnumeration", "defaultcredentials.DefaultCredentialsJob",
-                 "dehashed.DeHashedDomainsJob", "domains.DomainExpirationJob", "domains.EmailProtectionJob",
+                 "dehashed.DeHashedDomainsJob", "dnsdb.DNSDBAddressesJob", "dnsdb.DNSDBSubdomainsJob",
+                 "hunter.HunterEmailsJob", "intelx.IntelXDocumentsJob", "intelx.IntelXPhonebookJob",
+                 "publicwww.PublicWWWJob", "pulsedive.PulsediveJob", "securitytrails.SecurityTrailsAddressesJob",
+                 "securitytrails.SecurityTrailsSubdomainsJob", "wigle.WiGLENetworksJob",
+                 "zoomeye.ZoomEyeHostsCheckJob", "domains.DomainExpirationJob", "domains.EmailProtectionJob",
                  "haveibeenpwned.NewBreachesJob", "haveibeenpwned.PwnedAccountsJob", "leakix.LeakIXSubdomainsJob",
                  "ransomwarelive.RansomwareCountryJob", "shodan.ShodanSubdomainsJob", "virustotal.VirusTotalFilesJob",
                  "virustotal.VirusTotalHostsJob", "vulnerabilities.NewExploitedVulnerabilitiesJob",
