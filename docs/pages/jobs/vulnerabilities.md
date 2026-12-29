@@ -40,6 +40,8 @@ CVE-2023-44487
 CVE-2014-0160
 ```
 
+**Criticity**: medium by default ; from low to critical according to the [actual risk](risk.md#vulnerabilities).
+
 **Notification**: only when at least one is known to be exploited.
 
 ??? example "Add it with the REST API"
@@ -83,6 +85,8 @@ requests==2.19.0
 jinja2==2.10
 tornado>=6.0
 ```
+
+**Criticity**: medium by default ; from low to critical according to the [actual risk](risk.md#vulnerabilities).
 
 **Notification**: when something is found.
 
@@ -140,6 +144,8 @@ fortinet
 exchange server
 ```
 
+**Criticity**: critical.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -178,6 +184,8 @@ Data file `cpe-products.txt`:
 nginx
 http_server
 ```
+
+**Criticity**: medium by default ; from low to critical according to the [actual risk](risk.md#vulnerabilities).
 
 **Notification**: when something is found.
 
@@ -226,6 +234,8 @@ Data file `vendors.txt`:
 # Vendors of our network devices
 zyxel
 ```
+
+**Criticity**: low.
 
 **Notification**: when something is found.
 

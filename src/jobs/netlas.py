@@ -6,6 +6,7 @@ from pybots import NetlasBot
 class NetlasHostsCheckJob(JobBase):
     info = {
         'job_class_name': "Netlas - Hosts and open ports check",
+        'criticity':      "low",
         'notes':          "This will look hosts up on Netlas. You must specify a file with a list of IP addresses and "
                           "domain names to check for. The API key is optional but allows more requests. The free "
                           "accounts are limited to 50 requests per day, for non-commercial use.",

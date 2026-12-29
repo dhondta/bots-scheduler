@@ -105,9 +105,18 @@ Field | Description
 --- | ---
 `state` | `scheduled`, `running`, `succeeded`, `failed` or `scheduled error`
 `result` | report, encoded in JSON ; if the execution failed, HTML of the error, not encoded
+`risk_score`, `criticity` | [risk score](jobs/risk.md#risk-score) from 0 to 100 and the matching level, or `null` if the job does not look for findings
+`findings` | list of the findings, each with its `title`, `criticity` and `details`, or `null`
 `scheduled_time`, `updated_time` | start and last change, in UTC
 `hostname`, `pid`, `description` | where it ran
 `job` | job, with its class in the field `task_name`
+
+List the critical findings of the last 24 hours:
+
+```sh
+$ api -s $URL/executions | jq -r '.executions[] | .job.name as $job | .findings[]? | select(.criticity == "critical") | "\($job): \(.title)"'
+Exploited vulnerabilities: CVE-2026-0001
+```
 
 ## Time ranges
 

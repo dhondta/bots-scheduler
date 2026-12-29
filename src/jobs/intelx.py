@@ -17,6 +17,7 @@ def _partial(found, errors):
 class IntelXDocumentsJob(JobBase):
     info = {
         'job_class_name': "Intelligence X - New leaks and pastes check",
+        'criticity':      "medium",
         'notes':          "This will search the leaks, the pastes and the darknet for the documents of the last days "
                           "that mention the terms of the provided file, i.e. email addresses, domains, URLs or IP "
                           "addresses. You must specify an API key. The number of days should cover the time between "
@@ -45,6 +46,7 @@ class IntelXDocumentsJob(JobBase):
 class IntelXPhonebookJob(JobBase):
     info = {
         'job_class_name': "Intelligence X - Email addresses and hosts of domains",
+        'criticity':      "info",
         'notes':          "This will list the email addresses and the hosts of the domains of the provided file that "
                           "Intelligence X found in its archives. You must specify an API key whose license includes "
                           "the phonebook.",

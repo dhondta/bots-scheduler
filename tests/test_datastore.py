@@ -73,6 +73,9 @@ def test_records(datastore):
     start = now()
     datastore.add_execution("e1", "unknown", "scheduled")
     datastore.update_execution("e1", "succeeded", result="é\U0001f600" * 20000)
+    datastore.add_risk("e1", "unknown", 88, [{'title': "é", 'criticity': "critical", 'details': ""}] * 2, 3)
+    datastore.add_execution("e2", "unknown", "running")
+    datastore.add_execution("e3", "j3", "failed")
     datastore.add_audit_log("j1", "Job", "added", "alice")
     with open(os.path.join(settings.DATA_BASE_DIR, "a.txt"), 'w') as f:
         f.write("# Description\n1\n2\n")
@@ -82,7 +85,12 @@ def test_records(datastore):
     finally:
         os.remove(f.name)
     end = now()
-    execution, = datastore.get_executions(start, end)
+    execution = next(e for e in datastore.get_executions(start, end) if e['execution_id'] == "e1")
+    assert (execution['risk_score'], execution['criticity'], len(execution['findings'])) == (88, "critical", 2)
+    assert datastore.get_execution("e2")['risk_score'] is None
+    risk, = datastore.get_risks(start, end)
+    assert risk['findings'][0]['title'] == "é" and risk['unchecked'] == 3
+    assert datastore.get_last_states(start, end) == {'unknown': "succeeded", 'j3': "failed"}
     assert execution['state'] == "succeeded" and execution['result'] == "é\U0001f600" * 20000
     assert execution == datastore.get_execution("e1") and "job" not in execution
     assert execution['scheduled_time'].endswith("+00:00")

@@ -17,6 +17,14 @@ def blocks(language):
             yield page.name, re.sub("^" + indent, "", code, flags=re.M)
 
 
+def test_criticity_is_documented():
+    text = "".join(p.read_text(encoding="utf-8") for p in PAGES if p.parent.name == "jobs")
+    for section in text.split("\n### ")[1:]:
+        for job in get_available_jobs():
+            if section.split("\n")[0] == job['job_class_name']:
+                assert "\n**Criticity**: %s" % job['criticity'] in section, job['job_class_name']
+
+
 def requests():
     for page, code in blocks("json"):
         yield page, json.loads(code)

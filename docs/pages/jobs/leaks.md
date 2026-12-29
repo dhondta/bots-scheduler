@@ -33,6 +33,8 @@ example.com
 example.org
 ```
 
+**Criticity**: high.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -82,6 +84,8 @@ adobe.com
 john.doe@example.com
 ```
 
+**Criticity**: medium.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -122,6 +126,8 @@ iloveyou
 Av3ryl0ng4nds3cur3p4ssw0rd!
 ```
 
+**Criticity**: high.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -159,6 +165,8 @@ It lists the breaches of **any website** added during the last days. It needs no
 Argument | Type | Example
 --- | --- | ---
 Number of days | number, from 1 to 90 | `1`
+
+**Criticity**: info.
 
 **Notification**: when something is found.
 
@@ -198,6 +206,8 @@ Data file `emails.txt`:
 john.doe@example.com
 jane.roe@example.com
 ```
+
+**Criticity**: high.
 
 **Notification**: when something is found.
 
@@ -259,6 +269,8 @@ Data file `domains.txt`:
 example.com
 ```
 
+**Criticity**: info.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -316,6 +328,8 @@ john.doe@example.com
 192.0.2.10
 ```
 
+**Criticity**: medium.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -355,6 +369,8 @@ Data file `domains.txt`:
 ```
 example.com
 ```
+
+**Criticity**: info.
 
 **Notification**: when something is found.
 

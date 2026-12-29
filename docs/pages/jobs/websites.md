@@ -26,6 +26,8 @@ mail.example.com:993
 intranet.example.com:8443
 ```
 
+**Criticity**: high.
+
 **Notification**: only when a certificate is not trusted, has expired or expires within the given number of days.
 
 ??? example "Add it with the REST API"
@@ -71,6 +73,8 @@ Data file `websites.txt`:
 example.com
 http://intranet.example.com/login
 ```
+
+**Criticity**: low.
 
 **Notification**: only when there is a problem.
 
@@ -133,6 +137,8 @@ Data file `queries.txt`:
 "cdn.example.com/acme.js"
 ```
 
+**Criticity**: low.
+
 **Notification**: when something is found.
 
 ??? example "Add it with the REST API"
@@ -187,6 +193,8 @@ Data file `ssids.txt`:
 ACME-Corp
 ACME-Guest
 ```
+
+**Criticity**: low.
 
 **Notification**: when something is found.
 

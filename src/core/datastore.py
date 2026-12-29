@@ -1,4 +1,5 @@
 """Storage of the jobs, their executions, the audit logs and the metadata of the data files in a SQL database."""
+import json
 import logging
 import os
 import pickle
@@ -8,6 +9,7 @@ from sqlalchemy import Column, DateTime, Integer, MetaData, String, Table, Text,
 from sqlalchemy.dialects import mysql
 
 from . import settings
+from .base import criticity
 
 
 # these values are stored in the database
@@ -122,6 +124,15 @@ class Datastore(SQLAlchemyJobStore):
             Column('created_time', DATETIME, nullable=False, default=now),
             Column('entries', Integer),
             Column('description', Text))
+        # one record per execution that looked for findings
+        self.risks = Table(
+            settings.RISKS_TABLENAME, metadata,
+            Column('eid', Unicode(191), primary_key=True),
+            Column('job_id', Text, nullable=False),
+            Column('created_time', DATETIME, nullable=False, default=now),
+            Column('score', Integer, nullable=False),
+            Column('findings', Text().with_variant(mysql.LONGTEXT, "mysql"), nullable=False),  # JSON
+            Column('unchecked', Integer, nullable=False))  # number of entries that could not be checked
         metadata.create_all(self.engine)
 
     def start(self, scheduler, alias):
@@ -188,7 +199,8 @@ class Datastore(SQLAlchemyJobStore):
     def get_execution(self, execution_id):
         """Get an execution as a dictionary, or None."""
         for row in self._select(select(self.executions).where(self.executions.c.eid == execution_id)):
-            return self._build_execution(row, self.lookup_job(row.job_id))
+            risk = self._select(select(self.risks).where(self.risks.c.eid == execution_id))
+            return self._build_execution(row, self.lookup_job(row.job_id), risk[0] if risk else None)
 
     def get_executions(self, start, end):
         """Get the executions scheduled between two datetimes, the last updated one first."""
@@ -197,9 +209,44 @@ class Datastore(SQLAlchemyJobStore):
         for row in rows:
             if row.job_id not in jobs:
                 jobs[row.job_id] = self.lookup_job(row.job_id)
-        return [self._build_execution(row, jobs[row.job_id]) for row in rows]
+        ids = select(t.eid).where(t.scheduled_time.between(start.astimezone(timezone.utc), end.astimezone(timezone.utc)))
+        risks = {r.eid: r for r in self._select(select(self.risks).where(self.risks.c.eid.in_(ids)))}
+        return [self._build_execution(row, jobs[row.job_id], risks.get(row.eid)) for row in rows]
 
-    def _build_execution(self, row, job):
+    def get_last_states(self, start, end):
+        """Get the state of the last finished execution of each job between two datetimes, by job identifier."""
+        t, finished = self.executions.c, [STATE_IDS[s] for s in ["failed", "scheduled error", "succeeded"]]
+        start, end = start.astimezone(timezone.utc), end.astimezone(timezone.utc)
+        return {row.job_id: EXECUTION_STATES[row.state] for row in self._select(
+            select(t.job_id, t.state).where(t.scheduled_time.between(start, end), t.state.in_(finished))
+                                     .order_by(t.scheduled_time))}
+
+    # findings and risk scores
+    def add_risk(self, execution_id, job_id, score, findings, unchecked=0):
+        """Insert the findings of an execution.
+
+        :param str execution_id: execution identifier
+        :param str job_id:       job identifier
+        :param int score:        risk score
+        :param list findings:    findings (see core.base.JobBase.add_finding)
+        :param int unchecked:    number of entries that could not be checked
+        """
+        self._execute(self.risks.insert().values(eid=execution_id, job_id=job_id, score=score, unchecked=unchecked,
+                                                 findings=json.dumps(findings)))
+
+    def get_risks(self, start, end):
+        """Get the findings of the executions between two datetimes, the last one first."""
+        t = self.risks.c
+        return [{
+            'execution_id': row.eid,
+            'job_id': row.job_id,
+            'created_time': _isoformat(row.created_time),
+            'risk_score': row.score,
+            'findings': json.loads(row.findings),
+            'unchecked': row.unchecked,
+        } for row in self._select_range(self.risks, t.created_time, start, end, t.created_time)]
+
+    def _build_execution(self, row, job, risk=None):
         d = {
             'execution_id': row.eid,
             'state': EXECUTION_STATES[row.state],
@@ -210,6 +257,10 @@ class Datastore(SQLAlchemyJobStore):
             'result': row.result,
             'scheduled_time': _isoformat(row.scheduled_time),
             'updated_time': _isoformat(row.updated_time),
+            # None if the execution did not look for findings
+            'risk_score': risk and risk.score,
+            'criticity': risk and criticity(risk.score),
+            'findings': risk and json.loads(risk.findings),
         }
         if job:
             d['job'] = job_to_dict(job)

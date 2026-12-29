@@ -1,4 +1,5 @@
 """A job to run a search on emails or domains using HaveIBeenPwned?."""
+import os
 import re
 import time
 from botscheduler import *
@@ -20,6 +21,7 @@ def _text(description):
 class HaveIBeenPwnedJob(JobBase):
     info = {
         'job_class_name': "Have I Been Pwned? - Breached domains check",
+        'criticity':      "medium",
         'notes':          "This will perform a search on HaveIBeenPwned? against the provided file with a list of "
                           "emails or domains that could have been involved in recent data breaches.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of emails and/or domains'}],
@@ -37,6 +39,8 @@ class HaveIBeenPwnedJob(JobBase):
             report.append(Subsection(Code(escape(domain), size=20)))
             for breach in breaches:
                 report.append(Title(escape(breach['Title']), "h4"))
+                self.add_finding("%s - %s" % (domain, breach['Title']),
+                                 details="%s: %s" % (breach['BreachDate'], ", ".join(breach['DataClasses'])))
                 d = OrderedDict()
                 d['Description'] = _text(breach['Description'])
                 d['Breach date'] = breach['BreachDate']
@@ -53,6 +57,7 @@ class HaveIBeenPwnedJob(JobBase):
 class PwnedPasswordsJob(JobBase):
     info = {
         'job_class_name': "Have I Been Pwned? - Pwned passwords check",
+        'criticity':      "high",
         'notes':          "This will perform a search in the PwnedPasswords database on HaveIBeenPwned? against the "
                           "given passwords file for checking if they could have been involved in recent data breaches.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of passwords'}],
@@ -61,13 +66,17 @@ class PwnedPasswordsJob(JobBase):
     @report
     def run(self, passwords_path, **kwargs):
         with PwnedPasswordsBot() as bot:
-            self._data = bot.check_from_list(*read_entries(passwords_path))
+            entries = read_entries(passwords_path)
+            self._data = bot.check_from_list(*entries)
+        for password in self._data:  # not named, as the findings are gathered in the risk reports
+            self.add_finding("Password %d of %s" % (entries.index(password) + 1, os.path.basename(passwords_path)))
         return [Section("Pwned passwords found on HaveIBeenPwned?"), List(*map(escape, self._data))]
 
 
 class NewBreachesJob(JobBase):
     info = {
         'job_class_name': "Have I Been Pwned? - New breaches",
+        'criticity':      "info",
         'notes':          "This will list the data breaches added to HaveIBeenPwned? during the last days, for all "
                           "the websites. The number of days should cover the time between two executions, e.g. 1 for "
                           "a daily job.",
@@ -91,6 +100,7 @@ class PwnedAccountsJob(JobBase):
 
     info = {
         'job_class_name': "Have I Been Pwned? - Breached accounts check",
+        'criticity':      "high",
         'notes':          "This will search for the data breaches and pastes that contain the email addresses of the "
                           "provided file. You must specify an API key (paid). It takes 12 seconds per address, because "
                           "of the rate limit of the service.",

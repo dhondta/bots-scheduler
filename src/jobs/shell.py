@@ -6,6 +6,7 @@ from subprocess import check_output, PIPE
 class ShellCommand(JobBase):
     info = {
         'job_class_name':    "Shell Command",
+        'criticity':         "info",
         'notes':             "This will run an OS command. The command is specified as a list of tokens. "
                              "Use at your own risk !",
         'arguments':         [{'type': 'list', 'description': 'Tokenized OS command'}],
@@ -22,6 +23,7 @@ class ShellCommand(JobBase):
 class RawShellCommand(JobBase):
     info = {
         'job_class_name':    "Raw Shell Command",
+        'criticity':         "info",
         'notes':             "This will run an OS command. Use at your own risk !",
         'arguments':         [{'type': 'string', 'description': 'OS command as a string'}],
         'example_arguments': "/usr/local/my_program --file /tmp/abc",

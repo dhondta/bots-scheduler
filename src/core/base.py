@@ -7,6 +7,7 @@ import sys
 import traceback
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
+from email.mime import multipart, text  # not used here, but send_mail of Tinyscript 2.0.0 forgets to import them
 from functools import wraps
 from html import escape
 from http.client import HTTPException
@@ -16,8 +17,13 @@ from tinyscript.report import *
 from tinyscript.report import __features__
 
 
-__all__ = ["JobBase", "OrderedDict", "check_each", "escape", "findings", "ip2int", "read_entries", "report",
-           "sort_hosts"] + __features__
+__all__ = ["JobBase", "OrderedDict", "check_each", "criticity", "escape", "findings", "ip2int", "read_entries",
+           "report", "risk_score", "sort_hosts"] + __features__
+
+
+# levels of criticity, with the range of the risk scores for each of them
+CRITICITIES = OrderedDict([("info", (0, 0)), ("low", (1, 24)), ("medium", (25, 49)), ("high", (50, 74)),
+                           ("critical", (75, 100))])
 
 
 DEFAULTS = {
@@ -27,6 +33,7 @@ DEFAULTS = {
     'arguments':         [],
     'example_arguments': "",
     'report_title':      None,
+    'criticity':         "medium",
     'enabled':           True,
 }
 MAIL_CONFIG = None
@@ -73,6 +80,61 @@ def check_each(function, items, workers=10):
     return results, errors
 
 
+def risk_score(criticities):
+    """ Compute a risk score from 0 to 100. The worst criticity sets the range (see CRITICITIES), then the number of
+         findings with this criticity sets the position in the range. Many minor findings are thus never presented as a
+         major one.
+
+    :param criticities: list of the criticities of the findings
+    """
+    if len(criticities) == 0:
+        return 0
+    worst = max(criticities, key=list(CRITICITIES).index)
+    lowest, highest = CRITICITIES[worst]
+    return highest - (highest - lowest) // criticities.count(worst)
+
+
+def criticity(score):
+    """ Get the criticity that corresponds to a risk score. """
+    return next(c for c, (_, highest) in CRITICITIES.items() if score <= highest)
+
+
+def _nested(value):
+    return isinstance(value, dict) or isinstance(value, (list, tuple)) and any(isinstance(v, dict) for v in value)
+
+
+def _describe(row):
+    """ Describe the columns of a row, without the empty ones. """
+    values = [(k, ", ".join(map(str, v)) if isinstance(v, (list, tuple)) else v) for k, v in row.items()]
+    return ", ".join("%s: %s" % (k, v) for k, v in values if v not in [None, ""])
+
+
+def _itemize(data, path=()):
+    """ List the findings contained in the data of a report, as tuples with a title and its details. The title holds the
+         keys leading to a row, plus its first value when it comes from a list. """
+    if isinstance(data, dict) and (len(path) == 0 or any(map(_nested, data.values()))):
+        for key, value in data.items():
+            yield from _itemize(value, path + (str(key), ))
+    elif isinstance(data, dict):
+        yield " - ".join(path), _describe(data)
+    elif isinstance(data, (list, tuple, set)):
+        for value in data:
+            if isinstance(value, dict):
+                name = next((k for k, v in value.items() if v not in [None, ""]), None)
+                if name is not None:
+                    row = OrderedDict((k, v) for k, v in value.items() if k != name)
+                    yield " - ".join(path + (str(value[name]), )), _describe(row)
+            else:
+                yield " - ".join(path + (str(value), )), ""
+    else:
+        yield " - ".join(path), "" if data is None else str(data)
+
+
+class _Items(list):
+    """ Report items that remember what they were made of. """
+    data, errors = None, {}
+
+
 def findings(title, data, errors=None):
     """ Make the report items for what was found, if any, then for what could not be checked.
 
@@ -80,7 +142,8 @@ def findings(title, data, errors=None):
     :param data:   dictionary or list, displayed as a table
     :param errors: dictionary of the error messages by item, e.g. the attribute 'errors' of a bot
     """
-    items = [Section(title)]
+    items = _Items([Section(title)])
+    items.data, items.errors = data, errors or {}
     if len(data) > 0:
         items.append(Data(data))
     else:
@@ -145,10 +208,13 @@ def report(f):
     @wraps(f)
     def _wrapper(self, *args, **kwargs):
         items = f(self, *args, **kwargs)
+        self._evaluate(items)
         items = list(items) if isinstance(items, (tuple, list)) else [items]
         title = self.__class__.meta_info().get('report_title')
         if title:
             items.insert(0, Section(title))
+        if self.findings is not None:
+            items.append(Text("Risk score: %d/100 (%s)" % (self.risk_score, criticity(self.risk_score))))
         # trigger email notification based on an explicit flag or on non-empty data set as an attribute to the job
         if getattr(self, "_notify", len(getattr(self, "_data", [])) > 0):
             for profile in MAIL_PROFILES:
@@ -171,6 +237,44 @@ class JobBase:
     def __init__(self, job_id, execution_id):
         self.job_id = job_id
         self.execution_id = execution_id
+    
+    # set at the end of the execution ; None if the job does not look for findings, e.g. a shell command
+    findings = risk_score = None
+    unchecked = 0
+    _findings = None
+    
+    def add_finding(self, title, criticity=None, details=""):
+        """ Add a finding to the risk score, instead of those deduced from the data of the report.
+
+        :param title:     what was found and where ; a finding seen by multiple executions keeps the same title
+        :param criticity: one of CRITICITIES (default: criticity of the job class)
+        :param details:   additional information
+        """
+        criticity = criticity or self.__class__.meta_info()['criticity']
+        if criticity not in CRITICITIES:
+            raise ValueError("Bad criticity '%s', should be one of: %s" % (criticity, ", ".join(CRITICITIES)))
+        if self._findings is None:
+            self._findings = OrderedDict()
+        known = self._findings.get(title)
+        if known is None or risk_score([criticity]) > risk_score([known['criticity']]):
+            details = str(details)
+            self._findings[title] = {'title': title, 'criticity': criticity,
+                                     'details': details[:297] + "..." if len(details) > 300 else details}
+    
+    def _evaluate(self, items):
+        """ List the findings and compute the risk score. """
+        data = items.data if isinstance(items, _Items) else None  # NB: the report objects also have an attribute 'data'
+        if data is None:
+            data = getattr(self, "_data", None)
+        if self._findings is None and data is not None:
+            self._findings = OrderedDict()
+            if getattr(self, "_notify", True):  # otherwise, the job tells that there is no problem
+                for title, details in _itemize(data):
+                    self.add_finding(title, details=details)
+        if self._findings is not None:
+            self.findings = list(self._findings.values())
+            self.risk_score = risk_score([f['criticity'] for f in self.findings])
+        self.unchecked = len(items.errors) if isinstance(items, _Items) else 0
     
     def run(self, *args, **kwargs):
         raise NotImplementedError("Please implement this function")

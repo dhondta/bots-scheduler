@@ -86,7 +86,10 @@ def run_job(job_class_string, job_id, *args, **kwargs):
     try:
         datastore.update_execution(execution_id, "running", hostname=socket.gethostname(), pid=os.getpid(),
                                    description=job_class.get_running_description())
-        result = job_class(job_id, execution_id).run(*args, **kwargs)
+        job = job_class(job_id, execution_id)
+        result = job.run(*args, **kwargs)
+        if job.findings is not None:
+            datastore.add_risk(execution_id, job_id, job.risk_score, job.findings, job.unchecked)
         datastore.update_execution(execution_id, "succeeded", result=json.dumps(result, indent=4, sort_keys=True),
                                    description=job_class.get_succeeded_description(result))
     except Exception as e:

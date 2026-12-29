@@ -33,6 +33,7 @@ def _certificate(server):
 class CertificatesJob(JobBase):
     info = {
         'job_class_name': "Websites - TLS certificates check",
+        'criticity':      "high",
         'notes':          "This will check the certificates of the servers of the provided file. A notification is "
                           "only sent when a certificate is not valid or expires within the given number of days.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of servers (host or host:port)'},
@@ -53,6 +54,9 @@ class CertificatesJob(JobBase):
                 ('Problem', ", ".join(problems)),
             ]))
         self._notify = any(d['Problem'] for d in self._data)
+        for d in self._data:
+            if d['Problem']:
+                self.add_finding(d['Server'], details="%s (%s)" % (d['Problem'], d['Expiration']))
         return findings("Certificates of the servers", self._data, errors)
 
 
@@ -89,6 +93,7 @@ def _headers(url):
 class SecurityHeadersJob(JobBase):
     info = {
         'job_class_name': "Websites - Security headers check",
+        'criticity':      "low",
         'notes':          "This will check the HTTP headers that protect the visitors of the websites of the provided "
                           "file. A notification is only sent when there is a problem.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of websites (host or URL)'}],
@@ -98,5 +103,8 @@ class SecurityHeadersJob(JobBase):
     def run(self, websites_path, **kwargs):
         self._data, errors = check_each(_headers, read_entries(websites_path))
         self._notify = any(d['Problems'] for d in self._data.values())
+        for website, d in self._data.items():
+            if d['Problems']:
+                self.add_finding(website, details=", ".join(d['Problems']))
         websites = OrderedDict((w, dict(d, Problems=d['Problems'] or "None")) for w, d in self._data.items())
         return findings("Security headers of the websites", websites, errors)

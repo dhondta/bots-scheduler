@@ -10,6 +10,7 @@ ORGANIZATION = {'type': 'string', 'description': 'Censys organization ID, for a 
 class CensysHostsCheckJob(JobBase):
     info = {
         'job_class_name': "Censys - Hosts and open ports check",
+        'criticity':      "low",
         'notes':          "This will look hosts up on Censys. You must specify a personal access token and a file "
                           "with a list of IP addresses or networks (in CIDR notation) to check for, up to 256 "
                           "addresses. Each address consumes credits.",
@@ -27,6 +28,7 @@ class CensysHostsCheckJob(JobBase):
 class CensysHostsEnumeration(JobBase):
     info = {
         'job_class_name': "Censys - Hosts enumeration from available certificates",
+        'criticity':      "info",
         'notes':          "This will perform a search on Censys for hostnames contained in public certificates. You "
                           "must specify a personal access token and a file with a list of domain names. The search is"
                           " not available with a free account ; Cert Spotter provides a similar job for free.",

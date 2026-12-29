@@ -32,6 +32,7 @@ def _expiration(domain):
 class DomainExpirationJob(JobBase):
     info = {
         'job_class_name': "Domains - Expiration check",
+        'criticity':      "high",
         'notes':          "This will check when the domains of the provided file expire. A notification is only sent "
                           "when a domain expires within the given number of days. Some registries do not provide the "
                           "date, e.g. those of .be and .eu.",
@@ -49,6 +50,9 @@ class DomainExpirationJob(JobBase):
                 ('Problem', "Expired" if left < 0 else "Expires soon" if left <= days else ""),
             ]))
         self._notify = any(d['Problem'] for d in self._data)
+        for d in self._data:
+            if d['Problem']:
+                self.add_finding(d['Domain'], details="%s (%s)" % (d['Problem'], d['Expiration']))
         return findings("Expiration of the domains", self._data, errors)
 
 
@@ -96,6 +100,7 @@ def _email_protection(domain):
 class EmailProtectionJob(JobBase):
     info = {
         'job_class_name': "Domains - Email spoofing protection check",
+        'criticity':      "medium",
         'notes':          "This will check the SPF and DMARC records of the domains of the provided file, which "
                           "prevent others from sending emails on their behalf. Domains that do not send emails need "
                           "them too. A notification is only sent when there is a problem.",
@@ -106,4 +111,7 @@ class EmailProtectionJob(JobBase):
     def run(self, domains_path, **kwargs):
         self._data, errors = check_each(_email_protection, read_entries(domains_path))
         self._notify = any(d['Problems'] for d in self._data.values())
+        for domain, d in self._data.items():
+            if d['Problems']:
+                self.add_finding(domain, details=d['Problems'])
         return findings("Protection of the domains against email spoofing", self._data, errors)

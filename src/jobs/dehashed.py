@@ -18,6 +18,7 @@ def _join(value):
 class DeHashedDomainsJob(JobBase):
     info = {
         'job_class_name': "DeHashed - Leaked accounts of domains check",
+        'criticity':      "high",
         'notes':          "This will search DeHashed for the leaked accounts of the domains of the provided file. You"
                           " must specify an API key (paid). The passwords are not included in the report.",
         'arguments':      [{'type': 'string', 'description': 'DeHashed API key'},

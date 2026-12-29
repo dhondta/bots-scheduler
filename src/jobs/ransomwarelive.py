@@ -25,6 +25,7 @@ def _by_name(found):
 class RansomwareRecentVictimsJob(JobBase):
     info = {
         'job_class_name': "Ransomware.live - Recent victims check",
+        'criticity':      "high",
         'notes':          "This will search for the organizations of the provided file, e.g. your suppliers, among "
                           "the last 100 victims claimed by ransomware groups. This covers a few days only, hence it "
                           "should run at least once a day. The service is for personal use only.",
@@ -41,6 +42,7 @@ class RansomwareRecentVictimsJob(JobBase):
 class RansomwareVictimsJob(JobBase):
     info = {
         'job_class_name': "Ransomware.live - All victims search",
+        'criticity':      "medium",
         'notes':          "This will search for the organizations of the provided file among all the victims claimed "
                           "by ransomware groups. It takes one minute per organization, because of the rate limit of "
                           "the service. The service is for personal use only.",
@@ -58,6 +60,7 @@ class RansomwareVictimsJob(JobBase):
 class RansomwareCountryJob(JobBase):
     info = {
         'job_class_name': "Ransomware.live - New victims of a country",
+        'criticity':      "info",
         'notes':          "This will list the victims of a country that were discovered during the last days. The "
                           "number of days should cover the time between two executions, e.g. 1 for a daily job. The "
                           "service is for personal use only.",

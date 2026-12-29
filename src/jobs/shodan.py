@@ -11,6 +11,7 @@ class _Bot(BulkMixin, ShodanBot):
 class ShodanHostsCheckJob(JobBase):
     info = {
         'job_class_name': "Shodan - Hosts and open services check",
+        'criticity':      "low",
         'notes':          "This will perform a search on Shodan. You must specify an API key and a file with a list of "
                           "IP addresses or networks (in CIDR notation) to check for.",
         'arguments':      [{'type': 'string', 'description': 'Shodan API key'},
@@ -27,6 +28,7 @@ class ShodanHostsCheckJob(JobBase):
 class ShodanSubdomainsJob(JobBase):
     info = {
         'job_class_name': "Shodan - Subdomains enumeration",
+        'criticity':      "info",
         'notes':          "This will list the DNS records of domains and their subdomains known by Shodan. You must "
                           "specify the API key of a paid plan and a file with a list of domain names. Each domain "
                           "consumes a query credit.",

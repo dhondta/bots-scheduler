@@ -103,6 +103,8 @@ this sends the reports to the security team:
 $ ./bots-scheduler run --smtp-profile security-team
 ```
 
+For a periodic email with the findings of all the jobs, add a [*Risk report*](jobs/risk.md#the-report).
+
 With several profiles, e.g. `--smtp-profile security-team managers`, each one gets the reports of all the jobs.
 
 A report is sent when the job found something, and a short message when it failed (see [*Notifications*](jobs.md#notifications) for the details). To try it, run the job [*New breaches*](jobs/leaks.md#have-i-been-pwned-new-breaches) with 90 days: it needs no data file and always finds something. If nothing is received, look for *Could not send email* in the output of the server.
@@ -119,6 +121,7 @@ Option | Description | Default
 `--jobs-table` | jobs table name | `scheduler_jobs`
 `--files-table` | data files table name | `scheduler_files`
 `--logs-table` | logs table name | `scheduler_jobauditlog`
+`--risks-table` | findings and risk scores table name | `scheduler_risks`
 
 !!! note "Database INI configuration fields"
     

@@ -11,6 +11,7 @@ def _records(lookalike, *types):
 class LookalikeDomainsJob(JobBase):
     info = {
         'job_class_name': "Lookalike domains - Registered domains check",
+        'criticity':      "medium",
         'notes':          "This will search for the registered domains that look like those of the provided file, e.g. "
                           "for phishing. It makes thousands of DNS lookups per domain, using the DNS servers of the "
                           "system, hence it can take several minutes.",

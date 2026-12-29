@@ -6,6 +6,7 @@ from pybots import NuclearLeaksBot
 class NuclearLeaksJob(JobBase):
     info = {
         'job_class_name': "NuclearLeaks - Breached domains check",
+        'criticity':      "medium",
         'notes':          "This will perform a search on NuclearLeaks' list against the provided file with a list of"
                           " emails or domains that could have been involved in data breaches.",
         'arguments':      [{'type': 'file', 'description': 'Path to the list of emails and/or domains'}],

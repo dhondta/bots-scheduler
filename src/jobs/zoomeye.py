@@ -6,6 +6,7 @@ from pybots import ZoomEyeBot
 class ZoomEyeHostsCheckJob(JobBase):
     info = {
         'job_class_name': "ZoomEye - Hosts and open ports check",
+        'criticity':      "low",
         'notes':          "This will perform a search on ZoomEye. You must specify an API key and a file with a list "
                           "of IP addresses or networks (in CIDR notation) to check for, up to 256 addresses. The "
                           "results consume points.",

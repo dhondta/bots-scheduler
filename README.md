@@ -90,6 +90,19 @@ $ api -H "Content-Type: application/json" https://localhost:8888/api/v1/jobs -d 
   }'
 ```
 
+**Get a weekly email with a [risk score](https://bots-scheduler.readthedocs.io/en/latest/jobs/risk.html)** and the findings of all the jobs, with a job *Risk report*:
+
+```sh
+$ api -H "Content-Type: application/json" https://localhost:8888/api/v1/jobs -d '{
+    "name": "Weekly risk report",
+    "job_class_string": "jobs.risk.RiskReportJob",
+    "pub_args": [7],
+    "day_of_week": "mon",
+    "hour": "8",
+    "minute": "0"
+  }'
+```
+
 **Make your own job** with the [bots](https://bots-scheduler.readthedocs.io/en/latest/bots.html) of PyBots, e.g. in `myjobs/ports.py`, then start the server with `--jobs myjobs`:
 
 ```python

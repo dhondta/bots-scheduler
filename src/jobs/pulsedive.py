@@ -6,6 +6,7 @@ from pybots import PulsediveBot
 class PulsediveJob(JobBase):
     info = {
         'job_class_name': "Pulsedive - Risky hosts and URLs check",
+        'criticity':      "medium",
         'notes':          "This will check the risk of the IP addresses, domains and URLs of the provided file. Only "
                           "those with at least a low risk are listed. The API key is optional but allows more "
                           "requests.",
@@ -21,4 +22,5 @@ class PulsediveJob(JobBase):
         indicators = OrderedDict()
         for indicator, d in sort_hosts(self._data).items():
             indicators[indicator] = OrderedDict((k, ", ".join(v) if isinstance(v, list) else v) for k, v in d.items())
+            self.add_finding(indicator, d['Risk'], ", ".join(d.get('Threats') or d.get('Factors') or []))
         return findings("Risky hosts and URLs found on Pulsedive", indicators, errors)

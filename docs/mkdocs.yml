@@ -12,6 +12,7 @@ nav:
   - Using the Web interface: usage.md
   - Available jobs:
     - Overview: jobs.md
+    - Risk score and report: jobs/risk.md
     - Hosts and open ports: jobs/hosts.md
     - Domains and subdomains: jobs/domains.md
     - Leaks and exposed people: jobs/leaks.md

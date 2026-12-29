@@ -12,6 +12,7 @@ class _Bot(BulkMixin, WiGLEAPI):
 class WiGLENetworksJob(JobBase):
     info = {
         'job_class_name': "WiGLE - Wi-Fi networks with given names",
+        'criticity':      "low",
         'notes':          "This will list the access points that use the network names (SSID) of the provided file "
                           "and that were seen by WiGLE users during the last days, e.g. for finding one that imitates "
                           "your network or that is badly protected. You must specify the API name and token of your "

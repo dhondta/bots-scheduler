@@ -98,6 +98,10 @@ When the [emails are set up](server.md#notifications), a job sends its report **
 
 An email is also sent each time that a job fails, e.g. because its API key is not valid anymore, with the reason. The details are in the *Reports* section.
 
+## Risk score
+
+Each job gives a [criticity](jobs/risk.md#criticity) to its findings, from which a risk score is computed. Add the job [*Risk report*](jobs/risk.md#risk-report-score-and-findings-of-all-the-jobs) for getting the overall score and all the findings by email every day, week or month.
+
 ## API keys
 
 Many services require a key, given as an argument of the job. The table below tells which ones, and the page of each job tells where to get it.
@@ -112,6 +116,7 @@ The class is the one to be used with the [REST API](api.md), with the prefix `jo
 
 Job | Class | Key
 --- | --- | ---
+[Risk report - Score and findings of all the jobs](jobs/risk.md#risk-report-score-and-findings-of-all-the-jobs) | `risk.RiskReportJob` | no
 [Censys - Hosts and open ports check](jobs/hosts.md#censys-hosts-and-open-ports-check) | `censys.CensysHostsCheckJob` | yes
 [Censys - Hosts enumeration from available certificates](jobs/hosts.md#censys-hosts-enumeration-from-available-certificates) | `censys.CensysHostsEnumeration` | yes
 [InternetDB - Hosts, open ports and vulnerabilities check](jobs/hosts.md#internetdb-hosts-open-ports-and-vulnerabilities-check) | `internetdb.InternetDBJob` | no

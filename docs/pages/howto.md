@@ -74,6 +74,7 @@ class TestJob(JobBase):
         'arguments':         [],
         'example_arguments': "",
         'report_title':      "An example report",
+        'criticity':         "medium",
         'enabled':           True,
     }
 
@@ -95,6 +96,7 @@ For the job information, note that:
 - `job_class_name` is displayed in the dropdown list when adding or modifying a job. Beware of name clashes as multiple classes can be defined at different locations, thus having a unique job class string (e.g. `jobs.shell.ShellCommand` and `my-jobs-folder.myjob.ShellCommand`) while being displayed as the same name in the WUI.
 - `arguments` is a list of dictionaries, one per argument, with the `type` and `description` fields (see [*Arguments*](#arguments)). The descriptions are displayed in the WUI as help when adding or modifying a job.
 - `report_title` holds a static report title but can be omitted if the first return value of the `run` method is itself a title report object.
+- `criticity` is the level of what the job finds: `info`, `low`, `medium` (default), `high` or `critical` (see [*Criticity*](#criticity)).
 - `enabled` is `True` by default for any job class. It can thus be omitted for enabled jobs but must be included for disabling one (e.g. `shell.RawShellCommand`).
 
 !!! note "Jobs visibility"
@@ -128,6 +130,52 @@ A `string` with `'optional': True` can be left empty in the WUI. Put it last and
               {'type': 'string', 'description': 'API key', 'optional': True}],
 [...]
 def run(self, domains_path, api_key="", **kwargs):
+```
+
+## Criticity
+
+The [risk score](jobs/risk.md#risk-score) of an execution is computed from its findings. By default, these are the rows of the data given to `findings`, or else of `self._data`, with the criticity of the job class. There is none when the job sets `self._notify` to `False`.
+
+For choosing what is a finding, or for a criticity that depends on it, use `self.add_finding(title, criticity=None, details="")`:
+
+```python
+"""A job to check the free space of folders."""
+import shutil
+from botscheduler import *
+
+
+class DiskJob(JobBase):
+    info = {
+        'job_class_name': "Disk - Free space",
+        'notes':          "This will check the free space of the folders of the provided file.",
+        'criticity':      "low",
+        'arguments':      [{'type': 'file', 'description': 'Path to the list of folders'}],
+    }
+
+    @report
+    def run(self, folders_path, **kwargs):
+        used, errors = check_each(shutil.disk_usage, read_entries(folders_path))
+        self._data = {folder: "%d%%" % (100 * u.used / u.total) for folder, u in used.items()}
+        for folder, u in used.items():
+            if u.used > .8 * u.total:
+                self.add_finding(folder, "high" if u.used > .95 * u.total else None, "used at " + self._data[folder])
+        self._notify = any(u.used > .8 * u.total for u in used.values())
+        return findings("Used space", self._data, errors)
+```
+
+- Keep the same title for the same finding, as the risk report uses it for merging the executions. Put what changes in the details, e.g. a number of days.
+- Do not put secrets in it, as the findings are stored in the database and sent by email.
+- `None` is the criticity of the job class.
+
+To change the criticity of an available job, make a job class that inherits from it, in your own folder. It replaces the original one in the list. The jobs that use the original class are then hidden but still run: delete them first, then add them again with the new class.
+
+```python
+from botscheduler import *
+from jobs.websites import SecurityHeadersJob
+
+
+class OurHeadersJob(SecurityHeadersJob):
+    info = dict(SecurityHeadersJob.info, criticity="medium")
 ```
 
 ## Report objects
